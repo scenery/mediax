@@ -14,7 +14,7 @@ import (
 )
 
 func renderLogin(w http.ResponseWriter, data interface{}) {
-	tmpl, err := template.ParseFS(tmplFS, "login.html")
+	tmpl, err := template.New("login.html").Funcs(funcMap).ParseFS(tmplFS, "login.html")
 	if err != nil {
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 		return
@@ -62,7 +62,7 @@ func handleError(w http.ResponseWriter, errorMessage, targetURL string, statusCo
 		TargetPath:   targetURL,
 	}
 
-	errorHTML, err := template.ParseFS(tmplFS, "error.html")
+	errorHTML, err := template.New("error.html").Funcs(funcMap).ParseFS(tmplFS, "error.html")
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Internal Server Error: %v", err), http.StatusInternalServerError)
 		return
@@ -85,10 +85,11 @@ func processHomeHTML(subjects []models.SubjectSummary) []models.HomeViewItem {
 		if subject.HasImage == 1 {
 			imageURL = getImageURL(0, subject.HasImage, subject.SubjectType, subject.UUID, "")
 			imageURL = strings.Replace(imageURL, fmt.Sprintf("/%s/", config.ImageDir), fmt.Sprintf("/%s/", config.ThumbnailDir), 1)
+			imageURL = helpers.WithBaseURL(imageURL)
 		}
 
 		processedSubjects = append(processedSubjects, models.HomeViewItem{
-			SubjectURL: fmt.Sprintf("/%s/%s", subject.SubjectType, subject.UUID),
+			SubjectURL: helpers.WithBaseURL(fmt.Sprintf("/%s/%s", subject.SubjectType, subject.UUID)),
 			ImageURL:   imageURL,
 		})
 	}
@@ -99,6 +100,8 @@ func processHomeHTML(subjects []models.SubjectSummary) []models.HomeViewItem {
 func processSingleHTML(pageTitle string, manageType int, subject models.Subject) models.SubjectView {
 	imageURL := getImageURL(manageType, subject.HasImage, subject.SubjectType, subject.UUID, subject.ExternalURL)
 	thumbURL := strings.Replace(imageURL, fmt.Sprintf("/%s/", config.ImageDir), fmt.Sprintf("/%s/", config.ThumbnailDir), 1)
+	imageURL = helpers.WithBaseURL(imageURL)
+	thumbURL = helpers.WithBaseURL(thumbURL)
 
 	labels := getSubjectLabel(subject.SubjectType, subject.Status)
 	statusText := labels["statusText"]
@@ -143,6 +146,7 @@ func processCategoryHTML(subjects []models.SubjectSummary) []models.CategoryView
 		} else {
 			imageURL = getImageURL(0, subject.HasImage, subject.SubjectType, subject.UUID, "")
 		}
+		imageURL = helpers.WithBaseURL(imageURL)
 
 		labels := getSubjectLabel(subject.SubjectType, subject.Status)
 		statusText := labels["statusText"]
@@ -152,7 +156,7 @@ func processCategoryHTML(subjects []models.SubjectSummary) []models.CategoryView
 
 		processedSubjects = append(processedSubjects, models.CategoryViewItem{
 			SubjectType:  subject.SubjectType,
-			SubjectURL:   fmt.Sprintf("/%s/%s", subject.SubjectType, subject.UUID),
+			SubjectURL:   helpers.WithBaseURL(fmt.Sprintf("/%s/%s", subject.SubjectType, subject.UUID)),
 			Title:        subject.Title,
 			AltTitle:     subject.AltTitle,
 			Creator:      subject.Creator,
@@ -172,7 +176,7 @@ func processCategoryHTML(subjects []models.SubjectSummary) []models.CategoryView
 }
 
 func processManageHTML(pageTitle string, manageType int, subject models.Subject) models.ManageView {
-	imageURL := getImageURL(manageType, subject.HasImage, subject.SubjectType, subject.UUID, subject.ExternalURL)
+	imageURL := helpers.WithBaseURL(getImageURL(manageType, subject.HasImage, subject.SubjectType, subject.UUID, subject.ExternalURL))
 	labels := getSubjectLabel(subject.SubjectType, subject.Status)
 
 	var submitURL, cancelURL, buttonText, cancelText string
@@ -180,13 +184,13 @@ func processManageHTML(pageTitle string, manageType int, subject models.Subject)
 
 	switch manageType {
 	case 2: // 编辑
-		submitURL = fmt.Sprintf("/%s/%s/edit", subject.SubjectType, subject.UUID)
-		cancelURL = fmt.Sprintf("/%s/%s", subject.SubjectType, subject.UUID)
+		submitURL = helpers.WithBaseURL(fmt.Sprintf("/%s/%s/edit", subject.SubjectType, subject.UUID))
+		cancelURL = helpers.WithBaseURL(fmt.Sprintf("/%s/%s", subject.SubjectType, subject.UUID))
 		buttonText = "提交修改"
 		cancelText = "放弃修改"
 	case 3, 4: // 新增
-		submitURL = "/add/subject"
-		cancelURL = "/add"
+		submitURL = helpers.WithBaseURL("/add/subject")
+		cancelURL = helpers.WithBaseURL("/add")
 		buttonText = "确认添加"
 		cancelText = "放弃添加"
 	default:

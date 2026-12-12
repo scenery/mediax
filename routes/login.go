@@ -6,12 +6,13 @@ import (
 
 	"github.com/scenery/mediax/auth"
 	"github.com/scenery/mediax/config"
+	"github.com/scenery/mediax/helpers"
 )
 
 func handleLogin(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodGet {
 		if auth.IsAuthenticated(r) {
-			http.Redirect(w, r, "/home", http.StatusFound)
+			http.Redirect(w, r, helpers.WithBaseURL("/home"), http.StatusFound)
 			return
 		}
 		renderLogin(w, nil)
@@ -26,7 +27,7 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 				log.Printf("Error creating session: %v", err)
 				handleError(w, "Internal Server Error: Failed to create session", "login", 500)
 			}
-			http.Redirect(w, r, "/home", http.StatusFound)
+			http.Redirect(w, r, helpers.WithBaseURL("/home"), http.StatusFound)
 		} else {
 			log.Printf("Login failed for user '%s'.", username)
 			handleError(w, "Invalid username or password", "login", 401)
@@ -38,5 +39,5 @@ func handleLogin(w http.ResponseWriter, r *http.Request) {
 
 func handleLogout(w http.ResponseWriter, r *http.Request) {
 	auth.DeleteSession(w, r)
-	http.Redirect(w, r, "/login", http.StatusFound)
+	http.Redirect(w, r, helpers.WithBaseURL("/login"), http.StatusFound)
 }

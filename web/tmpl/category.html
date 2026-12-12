@@ -10,7 +10,7 @@
         <div class="page-filter">
             {{ range .StatusList }}
                 {{ if ne .Count 0 }}
-                <li><a href="/{{ $.Header.Current }}?status={{ .Value }}" class="{{ if eq $.Status .Value }}active{{ end }}">{{ .Label }}({{ .Count }})</a>
+                <li><a href="{{ baseURL }}/{{ $.Header.Current }}?status={{ .Value }}" class="{{ if eq $.Status .Value }}active{{ end }}">{{ .Label }}({{ .Count }})</a>
                 </li>
                 {{ end }}
             {{ end }}
@@ -27,7 +27,7 @@
                 <input type="hidden" name="page"  value="{{ .CurrentPage }}">
                 <input type="hidden" name="status" value="{{ .Status }}">
             </form>
-            <a href="/add?subject_type={{ .Header.Current }}" title="添加">添加{{ .PageTitle }}+</a>
+            <a href="{{ baseURL }}/add?subject_type={{ .Header.Current }}" title="添加">添加{{ .PageTitle }}+</a>
         </div>
     </div>
 
@@ -66,7 +66,7 @@
     {{ else }}
     <div class="subject-list-null note-color">
         <i>伟大的冒险，总是从一片空白开始。</i>
-        <p><a href="/add?subject_type={{ .Header.Current }}" title="添加">添加{{ .PageTitle }} (ง •̀_•́)ง</a></p>
+        <p><a href="{{ baseURL }}/add?subject_type={{ .Header.Current }}" title="添加">添加{{ .PageTitle }} (ง •̀_•́)ง</a></p>
     </div>
     {{ end }}
 

@@ -24,6 +24,7 @@ func init() {
 			Address:  "0.0.0.0",
 			Port:     8080,
 			UseHTTPS: false,
+			BaseURL:  "",
 		},
 		SessionTimeout: 7 * 24 * time.Hour,
 		Pagination: PaginationConfig{

@@ -11,11 +11,12 @@ import (
 	"github.com/scenery/mediax/web"
 )
 
-var protectedMux = http.NewServeMux()
-var apiMux = http.NewServeMux()
-
-func setupRoutes() {
+func buildHandler() http.Handler {
 	var err error
+
+	protectedMux := http.NewServeMux()
+	apiMux := http.NewServeMux()
+	appMux := http.NewServeMux()
 
 	staticFS, err = web.GetStaticFileSystem()
 	if err != nil {
@@ -44,8 +45,8 @@ func setupRoutes() {
 	securedImageHandler := auth.SecurityHeadersMiddleware(cachedImageHandler)
 
 	// Routes
-	http.Handle("/images/", securedImageHandler)
-	http.HandleFunc("/login", handleLogin)
+	appMux.Handle("/images/", securedImageHandler)
+	appMux.HandleFunc("/login", handleLogin)
 
 	protectedMux.Handle("/static/", securedStaticHandler)
 
@@ -71,6 +72,19 @@ func setupRoutes() {
 
 	apiMux.HandleFunc("/api/v0/collection", handlers.HandleAPI)
 
-	http.Handle("/", auth.SecurityHeadersMiddleware(auth.AuthMiddleware(protectedMux)))
-	http.Handle("/api/", auth.APIAuthMiddleware(config.App.ApiKey)(apiMux))
+	appMux.Handle("/", auth.SecurityHeadersMiddleware(auth.AuthMiddleware(protectedMux)))
+	appMux.Handle("/api/", auth.APIAuthMiddleware(config.App.ApiKey)(apiMux))
+
+	rootMux := http.NewServeMux()
+	baseURL := config.App.Server.BaseURL
+	if baseURL == "" {
+		rootMux.Handle("/", appMux)
+	} else {
+		rootMux.Handle(baseURL+"/", http.StripPrefix(baseURL, appMux))
+	}
+	return rootMux
+}
+
+func setupRoutes() {
+	http.Handle("/", buildHandler())
 }

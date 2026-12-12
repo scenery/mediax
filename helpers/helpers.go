@@ -5,12 +5,24 @@ import (
 	"crypto/rand"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/scenery/mediax/config"
 	"github.com/scenery/mediax/models"
 )
+
+func WithBaseURL(path string) string {
+	base := config.App.Server.BaseURL
+	if base == "" || path == "" || path == "#" {
+		return path
+	}
+	if !strings.HasPrefix(path, "/") {
+		return base + "/" + path
+	}
+	return base + path
+}
 
 func GenerateUUID() string {
 	return uuid.New().String()

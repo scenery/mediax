@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"log"
 
+	"github.com/scenery/mediax/config"
 	"github.com/scenery/mediax/version"
 	"github.com/scenery/mediax/web"
 )
@@ -29,6 +30,7 @@ func createFuncMap() template.FuncMap {
 		"mul":     func(a, b int) int { return a * b },
 		"div":     func(a, b int) int { return a / b },
 		"version": func() string { return version.Version },
+		"baseURL": func() string { return config.App.Server.BaseURL },
 	}
 }
 

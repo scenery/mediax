@@ -188,7 +188,7 @@ func startServer(port int) {
 |_| |_| |_|\___|\__,_|_|\__,_/_/\_\  by ATP
 
 `)
-	fmt.Printf("mediaX %s is running at: http://%s\n", version.Version, address)
+	fmt.Printf("mediaX %s is running at: http://%s%s\n", version.Version, address, config.App.Server.BaseURL)
 	err := http.ListenAndServe(address, nil)
 	if err != nil {
 		log.Fatalf("mediaX failed to start: %v", err)

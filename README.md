@@ -23,7 +23,8 @@ mediaX 从 [v0.6.0](https://github.com/scenery/mediax/releases/tag/v0.6.0) 版�
     "server": {
         "address": "0.0.0.0",
         "port": 8080,
-        "use_https": false
+        "use_https": false,
+        "base_url": ""
     },
     "user": {
         "username": "username",
@@ -43,6 +44,7 @@ mediaX 从 [v0.6.0](https://github.com/scenery/mediax/releases/tag/v0.6.0) 版�
 - address: 监听地址，默认 0.0.0.0
 - port: 监听端口，默认 8080
 - use_https: 启用安全连接，默认 false，建议在 HTTPS 环境下开启
+- base_url: 子路径前缀，默认为空（根路径运行），例如 `/mediax`（反向代理请保留路径前缀转发）
 - username: 用户名，限制 1 至 64 个字符
 - password: 密码，限制 4 至 64 个字符
 - session_timeout: 登录过期时间，默认 168h（7天）

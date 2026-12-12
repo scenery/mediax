@@ -13,7 +13,7 @@ import (
 
 func redirectToHome(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == "/" {
-		http.Redirect(w, r, "/home", http.StatusSeeOther)
+		http.Redirect(w, r, helpers.WithBaseURL("/home"), http.StatusSeeOther)
 		return
 	}
 }

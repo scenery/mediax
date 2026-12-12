@@ -96,7 +96,7 @@ func GetHomeSummary(subjectType string) (models.HomeSummary, error) {
 		if err == nil {
 			lastItem = models.HomeLastItem{
 				Title:      lastSubject.Title,
-				SubjectURL: fmt.Sprintf("/%s/%s", lastSubject.SubjectType, lastSubject.UUID),
+				SubjectURL: helpers.WithBaseURL(fmt.Sprintf("/%s/%s", lastSubject.SubjectType, lastSubject.UUID)),
 				Status:     lastSubject.Status,
 				Date:       markDate.Format("2006-01-02"),
 			}

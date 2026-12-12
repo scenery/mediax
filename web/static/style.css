@@ -984,7 +984,7 @@ a.subject-outlink {
 .rating-star-45,
 .rating-star-50 {
     display: inline-block;
-    background: url(/static/rating-star.png) no-repeat;
+    background: url(rating-star.png) no-repeat;
     background-size: cover;
     width: 75px;
     height: 15px;

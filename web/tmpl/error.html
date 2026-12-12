@@ -14,8 +14,8 @@
     <div class="error-box">
         <h1>Oops!</h1>
         <p class="message">Error: {{ .ErrorMessage }}</p>
-        <p class="tip">Please click the button below to go back to <strong>/{{ .TargetPath }}</strong></p>
-        <a href="/{{ .TargetPath }}">Go Back</a>
+        <p class="tip">Please click the button below to go back to <strong>{{ baseURL }}/{{ .TargetPath }}</strong></p>
+        <a href="{{ baseURL }}/{{ .TargetPath }}">Go Back</a>
     </div>
 </body>
 </html>

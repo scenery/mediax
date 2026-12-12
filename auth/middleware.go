@@ -11,6 +11,7 @@ import (
 
 	"github.com/scenery/mediax/config"
 	"github.com/scenery/mediax/handlers"
+	"github.com/scenery/mediax/helpers"
 )
 
 func SecurityHeadersMiddleware(next http.Handler) http.Handler {
@@ -27,7 +28,7 @@ func AuthMiddleware(next http.Handler) http.Handler {
 		if IsAuthenticated(r) {
 			next.ServeHTTP(w, r)
 		} else {
-			http.Redirect(w, r, "/login", http.StatusFound)
+			http.Redirect(w, r, helpers.WithBaseURL("/login"), http.StatusFound)
 		}
 	})
 }

@@ -2,9 +2,9 @@
 <header>
     <div class="header-container">
         <nav class="site-nav">
-            <a class='site-nav-link{{ if eq .Header.Current "home" }} nav-active{{end}}' href="/home">mediaX</a>
+            <a class='site-nav-link{{ if eq .Header.Current "home" }} nav-active{{end}}' href="{{ baseURL }}/home">mediaX</a>
             {{ range .Header.Options }}
-                <a class='site-nav-link{{ if eq $.Header.Current .Category }} nav-active{{end}}' href="/{{ .Category }}">{{ .CategoryName }}</a>
+                <a class='site-nav-link{{ if eq $.Header.Current .Category }} nav-active{{end}}' href="{{ baseURL }}/{{ .Category }}">{{ .CategoryName }}</a>
             {{ end }}
         </nav>
         <input type="checkbox" id="search-toggle">
@@ -13,7 +13,7 @@
             <span class="handle"></span>
         </label>
         <div class="search-box-container">
-            <form class="search-box" action="/search" method="get">
+            <form class="search-box" action="{{ baseURL }}/search" method="get">
                 <div class="search-bar">
                     <input class="search-input" type="text" name="q" placeholder="搜索标题..." maxlength="32"/>
                     <select class="search-select" name="subject_type">

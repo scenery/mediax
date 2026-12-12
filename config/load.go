@@ -16,6 +16,7 @@ type ServerConfig struct {
 	Address  string `json:"address"`
 	Port     int    `json:"port"`
 	UseHTTPS bool   `json:"use_https"`
+	BaseURL  string `json:"base_url"`
 }
 
 type User struct {
@@ -61,6 +62,12 @@ func LoadConfig(path string) error {
 	} else if cfg.Server.Port < 1 || cfg.Server.Port > 65535 {
 		return fmt.Errorf("invalid port: %d (must be between 1 and 65535).", cfg.Server.Port)
 	}
+
+	normalizedBaseURL, err := normalizeBaseURL(cfg.Server.BaseURL)
+	if err != nil {
+		return err
+	}
+	cfg.Server.BaseURL = normalizedBaseURL
 
 	if cfg.User.Username == "" {
 		return errors.New("invalid user configuration: username must be set.")
@@ -112,6 +119,27 @@ func (u *User) CheckPassword(inputPassword string) bool {
 		return bcrypt.CompareHashAndPassword([]byte(savedPassword), []byte(inputPassword)) == nil
 	}
 	return false
+}
+
+func normalizeBaseURL(raw string) (string, error) {
+	base := strings.TrimSpace(raw)
+	if base == "" || base == "/" {
+		return "", nil
+	}
+	if strings.Contains(base, "://") ||
+		strings.ContainsAny(base, " ?#\t\r\n\\") ||
+		strings.Contains(base, "..") ||
+		strings.Contains(base, "//") {
+		return "", fmt.Errorf("invalid base_url: %s", raw)
+	}
+	if !strings.HasPrefix(base, "/") {
+		base = "/" + base
+	}
+	base = strings.TrimRight(base, "/")
+	if base == "" {
+		return "", nil
+	}
+	return base, nil
 }
 
 func isValidCategory(cat string) bool {

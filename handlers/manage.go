@@ -99,7 +99,7 @@ func ManageSubject(w http.ResponseWriter, r *http.Request, uuidStr string) (stri
 		return "", err
 	}
 
-	subjectURL := fmt.Sprintf("/%s/%s", subjectType, uuidStr)
+	subjectURL := helpers.WithBaseURL(fmt.Sprintf("/%s/%s", subjectType, uuidStr))
 	return subjectURL, nil
 }
 

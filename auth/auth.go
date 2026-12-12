@@ -39,7 +39,7 @@ func CreateSession(w http.ResponseWriter) error {
 	cookie := &http.Cookie{
 		Name:     AuthCookieName,
 		Value:    token,
-		Path:     "/",
+		Path:     cookiePath(),
 		Expires:  time.Now().Add(config.App.SessionTimeout),
 		HttpOnly: true,
 		Secure:   config.App.Server.UseHTTPS,
@@ -94,11 +94,18 @@ func clearClientCookie(w http.ResponseWriter) {
 	cookie := &http.Cookie{
 		Name:     AuthCookieName,
 		Value:    "",
-		Path:     "/",
+		Path:     cookiePath(),
 		Expires:  time.Now().Add(-time.Hour),
 		HttpOnly: true,
 		Secure:   config.App.Server.UseHTTPS,
 		SameSite: http.SameSiteStrictMode,
 	}
 	http.SetCookie(w, cookie)
+}
+
+func cookiePath() string {
+	if config.App.Server.BaseURL == "" {
+		return "/"
+	}
+	return config.App.Server.BaseURL
 }

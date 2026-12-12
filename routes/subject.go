@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/scenery/mediax/handlers"
+	"github.com/scenery/mediax/helpers"
 
 	"github.com/google/uuid"
 )
@@ -16,7 +17,7 @@ func handleSubject(w http.ResponseWriter, r *http.Request) {
 	subjectType := pathParts[0]
 	uuidStr := pathParts[1]
 	if uuidStr == "" {
-		http.Redirect(w, r, "/"+subjectType, http.StatusSeeOther)
+		http.Redirect(w, r, helpers.WithBaseURL("/"+subjectType), http.StatusSeeOther)
 		return
 	} else {
 		_, err = uuid.Parse(uuidStr)
@@ -101,7 +102,7 @@ func handleDeleteSubject(w http.ResponseWriter, r *http.Request, subjectType, uu
 			handleError(w, fmt.Sprint(err), "home", 500)
 			return
 		}
-		http.Redirect(w, r, "/"+subjectType, http.StatusSeeOther)
+		http.Redirect(w, r, helpers.WithBaseURL("/"+subjectType), http.StatusSeeOther)
 		return
 	}
 }
