@@ -14,7 +14,7 @@ func ExportToJSONAPI(subjectType string, limit, offset, sortBy int) ([]byte, err
 
 	var subjects []models.SubjectExportItem
 	query := db.Model(&models.Subject{}).
-		Select("uuid, subject_type, title, alt_title, pub_date, creator, press, status, rating, summary, comment, external_url, mark_date, created_at").
+		Select("uuid, subject_type, title, alt_title, series, tag, pub_date, creator, press, status, rating, summary, comment, external_url, mark_date, created_at").
 		Offset(offset)
 
 	if subjectType != "all" {

@@ -19,6 +19,9 @@
                     {{ with .Subject.AltTitle }}
                     <h2>{{ . }}</h2>
                     {{ end }}
+                    {{ if .Subject.Series }}
+                    <p><label>系列:</label><span class="subject-series"><a class="subject-series-link" href="{{ baseURL }}/series?name={{ .Subject.Series }}">{{ .Subject.Series }}</a></span></p>
+                    {{ end }}
                     {{ if .Subject.Creator }}
                     <p><label>{{ .CreatorLabel }}:</label><span>{{ .Subject.Creator }}</span></p>
                     {{ end }}
@@ -39,6 +42,9 @@
                     </p>
                     {{ if .ExternalURLIcon }}
                     <p><label>外部链接:</label>&nbsp;{{ .ExternalURLIcon }}</p>
+                    {{ end }}
+                    {{ if .TagList }}
+                    <p><label>标签:</label><span class="subject-tags">{{ range .TagList }}<a class="subject-tag-link" href="{{ baseURL }}/tag?name={{ . }}">#{{ . }}</a>{{ end }}</span></p>
                     {{ end }}
                 </div>
             </div>

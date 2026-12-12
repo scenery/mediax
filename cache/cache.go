@@ -109,6 +109,11 @@ func ClearPageCache(subjectType string) {
 	})
 }
 
+// 清理系列与标签索引缓存
+func ClearTaxonomyCache() {
+	DeleteCache("taxonomy:index")
+}
+
 // 删除最早的 subject 缓存
 func deleteOldestSubjectCache() {
 	for cacheSubjectOrder.Len() > 0 {

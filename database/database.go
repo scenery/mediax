@@ -83,6 +83,14 @@ func migrateDB(db *gorm.DB) {
 
 		log.Println("Database migration successful.")
 	}
+
+	if !db.Migrator().HasColumn(&models.Subject{}, "series") || !db.Migrator().HasColumn(&models.Subject{}, "tag") {
+		log.Println("Migrating database: adding series and tag columns...")
+		if err := db.AutoMigrate(&models.Subject{}); err != nil {
+			log.Fatalf("Failed to migrate database: %v", err)
+		}
+		log.Println("Database migration successful.")
+	}
 }
 
 func getCurrentVersion(db *gorm.DB) string {

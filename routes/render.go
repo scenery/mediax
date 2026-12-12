@@ -9,6 +9,7 @@ import (
 
 	"github.com/scenery/mediax/config"
 	"github.com/scenery/mediax/dataops"
+	"github.com/scenery/mediax/handlers"
 	"github.com/scenery/mediax/helpers"
 	"github.com/scenery/mediax/models"
 )
@@ -121,6 +122,7 @@ func processSingleHTML(pageTitle string, manageType int, subject models.Subject)
 		SummaryLabel: summaryLabel,
 		ImageURL:     imageURL,
 		ThumbURL:     thumbURL,
+		TagList:      helpers.SplitTaxonomy(subject.Tag),
 		Subject:      subject,
 	}
 
@@ -159,6 +161,8 @@ func processCategoryHTML(subjects []models.SubjectSummary) []models.CategoryView
 			SubjectURL:   helpers.WithBaseURL(fmt.Sprintf("/%s/%s", subject.SubjectType, subject.UUID)),
 			Title:        subject.Title,
 			AltTitle:     subject.AltTitle,
+			Series:       strings.TrimSpace(subject.Series),
+			TagList:      helpers.SplitTaxonomy(subject.Tag),
 			Creator:      subject.Creator,
 			Press:        subject.Press,
 			PubDate:      subject.PubDate,
@@ -201,6 +205,7 @@ func processManageHTML(pageTitle string, manageType int, subject models.Subject)
 	}
 
 	readOnlyExternal = (manageType == 4) || (subject.ExternalURL != "")
+	seriesValue, seriesAll, tagField := handlers.BuildTaxonomyFields(subject)
 
 	return models.ManageView{
 		Header:           helpers.GetHeader(subject.SubjectType),
@@ -223,6 +228,9 @@ func processManageHTML(pageTitle string, manageType int, subject models.Subject)
 		CategoryOptions:  getCategoryOptions(subject.SubjectType),
 		StatusOptions:    getStatusOptions(subject.Status, labels["statusType"]),
 		RatingOptions:    getRatingOptions(subject.Rating),
+		SeriesValue:      seriesValue,
+		SeriesAll:        seriesAll,
+		TagField:         tagField,
 	}
 }
 

@@ -53,6 +53,8 @@ func ManageSubject(w http.ResponseWriter, r *http.Request, uuidStr string) (stri
 			data[key] = strings.TrimSpace(r.FormValue(key))
 		}
 	}
+	data["series"] = strings.TrimSpace(r.FormValue("series"))
+	data["tag"] = helpers.MergeTaxonomyValues(r.Form["tag_selected"], r.FormValue("tag_input"), true)
 
 	if err := ValidateFormFields(data); err != nil {
 		return "", err
@@ -132,6 +134,8 @@ func updateSubject(uuidStr string, data map[string]string, hasImage int) error {
 	subject.SubjectType = subjectTypeNew
 	subject.Title = data["title"]
 	subject.AltTitle = data["alt_title"]
+	subject.Series = data["series"]
+	subject.Tag = data["tag"]
 	subject.Creator = data["creator"]
 	subject.Press = data["press"]
 	subject.Status = subjectStatusNew
@@ -149,6 +153,7 @@ func updateSubject(uuidStr string, data map[string]string, hasImage int) error {
 
 	cache.DeleteCache(fmt.Sprintf("subject:%s", uuidStr))
 	cache.ClearPageCache(subjectTypeOld)
+	cache.ClearTaxonomyCache()
 
 	if subjectStatusOld != subjectStatusNew {
 		cache.ClearCommonCache(subjectTypeOld)
@@ -177,6 +182,8 @@ func addSubject(uuidStr string, data map[string]string, hasImage int) error {
 	subject.SubjectType = subjectType
 	subject.Title = data["title"]
 	subject.AltTitle = data["alt_title"]
+	subject.Series = data["series"]
+	subject.Tag = data["tag"]
 	subject.Creator = data["creator"]
 	subject.Press = data["press"]
 	subject.Status = subjectStatus
@@ -200,6 +207,7 @@ func addSubject(uuidStr string, data map[string]string, hasImage int) error {
 
 	cache.ClearCommonCache(subjectType)
 	cache.ClearPageCache(subjectType)
+	cache.ClearTaxonomyCache()
 	return nil
 }
 
@@ -225,6 +233,7 @@ func ManageDelSubject(uuidStr, subjectType string) error {
 	cache.DeleteCache(fmt.Sprintf("subject:%s", uuidStr))
 	cache.ClearCommonCache(subjectType)
 	cache.ClearPageCache(subjectType)
+	cache.ClearTaxonomyCache()
 	return nil
 }
 

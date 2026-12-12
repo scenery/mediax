@@ -69,6 +69,8 @@ func buildHandler() http.Handler {
 	protectedMux.HandleFunc("/add/subject", handleAddSubject)
 
 	protectedMux.HandleFunc("/search", handleSearch)
+	protectedMux.HandleFunc("/series", handleSeries)
+	protectedMux.HandleFunc("/tag", handleTag)
 
 	apiMux.HandleFunc("/api/v0/collection", handlers.HandleAPI)
 

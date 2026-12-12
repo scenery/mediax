@@ -59,6 +59,8 @@ type CategoryViewItem struct {
 	SubjectURL   string
 	Title        string
 	AltTitle     string
+	Series       string
+	TagList      []string
 	Creator      string
 	Press        string
 	PubDate      string
@@ -106,6 +108,8 @@ type SubjectSummary struct {
 	SubjectType string
 	Title       string
 	AltTitle    string
+	Series      string
+	Tag         string
 	Creator     string
 	Press       string
 	Status      int
@@ -129,6 +133,7 @@ type SubjectView struct {
 	ImageURL        string
 	ThumbURL        string
 	ExternalURLIcon template.HTML
+	TagList         []string
 	Subject         Subject
 }
 
@@ -165,6 +170,49 @@ type ManageOption struct {
 	Selected bool
 }
 
+type TaxonomyOption struct {
+	Name        string
+	Count       int
+	Selected    bool
+	Recommended bool
+}
+
+type TaxonomyField struct {
+	Primary []TaxonomyOption
+	All     []string
+}
+
+type TaxonomyCount struct {
+	Name  string
+	Count int
+}
+
+type TaxonomyIndexView struct {
+	Header     Header
+	PageTitle  string
+	Kind       string
+	KindLabel  string
+	TotalCount int
+	Items      []TaxonomyCount
+}
+
+type TaxonomyListView struct {
+	Header       Header
+	PageTitle    string
+	Kind         string
+	KindLabel    string
+	Name         string
+	SubjectType  string
+	TotalCount   int
+	FilterCounts []TaxonomyCount
+	SortBy       int
+	CurrentPage  int
+	TotalPages   int
+	PageNumbers  []int
+	PageParams   template.URL
+	Subjects     []CategoryViewItem
+}
+
 type ManageView struct {
 	Header           Header
 	PageTitle        string
@@ -186,4 +234,7 @@ type ManageView struct {
 	CategoryOptions  []ManageCategoryOption
 	StatusOptions    []ManageOption
 	RatingOptions    []ManageOption
+	SeriesValue      string
+	SeriesAll        []string
+	TagField         TaxonomyField
 }

@@ -8,6 +8,8 @@ type Subject struct {
 	SubjectType string `gorm:"size:16;index:idx_type_id_status,priority:1;index:idx_type_mark_status,priority:1;column:subject_type"`
 	Title       string `gorm:"size:255;column:title"`
 	AltTitle    string `gorm:"size:255;column:alt_title"`
+	Series      string `gorm:"size:512;column:series"`
+	Tag         string `gorm:"size:512;column:tag"`
 	Creator     string `gorm:"size:512;column:creator"`
 	Press       string `gorm:"size:255;column:press"`
 	Status      int    `gorm:"index:idx_type_id_status,priority:3;index:idx_type_mark_status,priority:3;column:status"`

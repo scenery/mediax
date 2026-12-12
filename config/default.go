@@ -79,4 +79,10 @@ var CategoryInfoMap = map[string]CategoryInfo{
 	"search": {
 		Name: "搜索",
 	},
+	"series": {
+		Name: "系列",
+	},
+	"tag": {
+		Name: "标签",
+	},
 }

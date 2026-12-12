@@ -10,6 +10,13 @@
                             value="{{ .Subject.Title }}" required></p>
                     <p><label for="alt_title">别名/副标题:</label><input type="text" id="alt_title" name="alt_title"
                             value="{{ .Subject.AltTitle }}"></p>
+                    <p><label for="series">系列:</label><input type="text" id="series" name="series" list="series-datalist"
+                            value="{{ .SeriesValue }}" autocomplete="off"></p>
+                    {{ if .SeriesAll }}
+                    <datalist id="series-datalist">
+                        {{ range .SeriesAll }}<option value="{{ . }}"></option>{{ end }}
+                    </datalist>
+                    {{ end }}
                     <p><label for="creator">{{ .CreatorLabel }}:</label><input type="text" id="creator" name="creator"
                             value="{{ .Subject.Creator }}"></p>
                     <p><label for="press">{{ .PressLabel }}:</label><input type="text" id="press" name="press"
@@ -21,6 +28,24 @@
                     <p><label for="external_url">外部链接:</label>
                         <input type="text" id="external_url" name="external_url" value="{{ .Subject.ExternalURL }}" {{ if .ReadOnlyExternal }}readonly{{ end }}>
                     </p>
+                    <div class="taxonomy-field">
+                        <p><label for="tag_input">标签:</label><input type="text" id="tag_input" name="tag_input" list="tag-datalist" placeholder="多个用分号 ; 分隔" autocomplete="off"></p>
+                        {{ if .TagField.All }}
+                        <datalist id="tag-datalist">
+                            {{ range .TagField.All }}<option value="{{ . }}"></option>{{ end }}
+                        </datalist>
+                        {{ end }}
+                        {{ if .TagField.Primary }}
+                        <div class="taxonomy-chips">
+                            {{ range $i, $opt := .TagField.Primary }}
+                            <span class="taxonomy-chip">
+                                <input type="checkbox" id="tag-opt-{{ $i }}" name="tag_selected" value="{{ $opt.Name }}" {{ if $opt.Selected }}checked{{ end }} hidden>
+                                <label for="tag-opt-{{ $i }}">#{{ $opt.Name }}</label>
+                            </span>
+                            {{ end }}
+                        </div>
+                        {{ end }}
+                    </div>
 
                     <div class="edit-select">
                         <div class="edit-select-list">

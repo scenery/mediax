@@ -1,0 +1,22 @@
+{{ define "main" }}
+<main>
+    <div class="page-heading">
+        <h1>{{ .PageTitle }} ({{ .TotalCount }})</h1>
+    </div>
+
+    {{ if .Items }}
+    <div class="taxonomy-index-list">
+        {{ range .Items }}
+        <a class="taxonomy-index-item" href="{{ baseURL }}/{{ $.Kind }}?name={{ .Name }}">
+            <span>{{ if eq $.Kind "tag" }}#{{ end }}{{ .Name }}</span>
+            <span class="taxonomy-index-count">{{ .Count }}</span>
+        </a>
+        {{ end }}
+    </div>
+    {{ else }}
+    <div class="subject-list-null note-color">
+        <i>暂无{{ .KindLabel }}记录。</i>
+    </div>
+    {{ end }}
+</main>
+{{ end }}

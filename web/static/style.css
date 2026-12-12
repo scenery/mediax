@@ -437,9 +437,10 @@ main {
 }
 
 .subject-list li {
-    height: 176px;
+    min-height: 176px;
     border-bottom: 1px solid var(--border-color);
-    padding: 15px 0
+    padding: 15px 0;
+    overflow: hidden
 }
 
 .subject-list li:last-child {
@@ -462,8 +463,12 @@ main {
     object-fit: cover;
 }
 
+.subject-list-info {
+    display: flow-root
+}
+
 .subject-list-info p {
-    margin: 5px 0;
+    margin: 5px 0 0;
     color: var(--sec-note-color);
     font-size: 14px;
     line-height: 1.5
@@ -489,6 +494,26 @@ main {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap
+}
+
+.subject-list-series a {
+    color: var(--sec-note-color);
+    margin-right: 5px
+}
+
+.subject-list-series a:hover {
+    color: var(--link-hover-color);
+    text-decoration: underline
+}
+
+.subject-list-tags a {
+    color: var(--sec-note-color);
+    font-size: 13px;
+    margin-right: 5px
+}
+
+.subject-list-tags a:hover {
+    color: var(--link-hover-color)
 }
 
 .subject-list-null {
@@ -595,6 +620,37 @@ a.subject-outlink {
     background-color: var(--anime-color)
 }
 
+.subject-series-link {
+    color: #fff;
+    border-bottom: 1px dashed rgba(255, 255, 255, .55)
+}
+
+.subject-series-link:hover {
+    color: #fff;
+    border-bottom-color: #fff
+}
+
+.subject-tags {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px
+}
+
+.subject-tag-link {
+    display: inline-block;
+    font-size: 12px;
+    padding: 1px 8px;
+    color: #f1f1f3;
+    background-color: rgba(255, 255, 255, .16);
+    border-radius: 12px;
+    transition: background-color .2s var(--transition-effect)
+}
+
+.subject-tag-link:hover {
+    color: #fff;
+    background-color: rgba(255, 255, 255, .3)
+}
+
 .subject-intro-title {
     font-size: 20px;
     font-weight: 600;
@@ -666,6 +722,75 @@ a.subject-outlink {
 
 .edit-select-list:last-child {
     margin-right: 0
+}
+
+.edit-page input::placeholder {
+    font-size: 14px
+}
+
+.taxonomy-field {
+    margin: 0
+}
+
+.taxonomy-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    margin-left: 100px;
+    margin-top: -10px;
+    margin-bottom: 10px
+}
+
+.edit-page .subject-detail .taxonomy-chip label {
+    display: inline-block;
+    min-width: unset;
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--sec-note-color);
+    cursor: pointer;
+    user-select: none
+}
+
+.edit-page .subject-detail .taxonomy-chip label:hover {
+    color: var(--link-color)
+}
+
+.edit-page .subject-detail .taxonomy-chip input[type=checkbox]:checked+label {
+    color: var(--link-color);
+    font-weight: 600;
+    text-decoration: underline
+}
+
+.taxonomy-index-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 20px 0
+}
+
+.taxonomy-index-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    font-size: 14px;
+    color: var(--font-color);
+    background-color: var(--highlight-color);
+    border: 1px solid var(--border-color);
+    border-radius: 18px;
+    transition: all .2s var(--transition-effect)
+}
+
+.taxonomy-index-item:hover {
+    border-color: var(--link-color);
+    color: var(--link-color)
+}
+
+.taxonomy-index-count {
+    font-size: 12px;
+    color: var(--note-color)
 }
 
 .edit-upload {
@@ -1063,6 +1188,10 @@ a.subject-outlink {
 
     .edit-page .subject-intro {
         padding: 0
+    }
+
+    .taxonomy-chips {
+        margin-left: 0
     }
 }
 

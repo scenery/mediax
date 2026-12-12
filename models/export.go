@@ -5,6 +5,8 @@ type SubjectExportItem struct {
 	SubjectType string `json:"subject_type"`
 	Title       string `json:"title"`
 	AltTitle    string `json:"alt_title"`
+	Series      string `json:"series"`
+	Tag         string `json:"tag"`
 	PubDate     string `json:"pub_date"`
 	Creator     string `json:"creator"`
 	Press       string `json:"press"`

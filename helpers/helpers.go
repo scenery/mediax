@@ -24,6 +24,58 @@ func WithBaseURL(path string) string {
 	return base + path
 }
 
+func SplitTaxonomy(raw string) []string {
+	if strings.TrimSpace(raw) == "" {
+		return nil
+	}
+	parts := strings.FieldsFunc(raw, func(r rune) bool {
+		return r == ';' || r == '；'
+	})
+	var result []string
+	seen := make(map[string]struct{}, len(parts))
+	for _, p := range parts {
+		item := strings.TrimSpace(p)
+		if item == "" {
+			continue
+		}
+		if _, ok := seen[item]; ok {
+			continue
+		}
+		seen[item] = struct{}{}
+		result = append(result, item)
+	}
+	return result
+}
+
+func MergeTaxonomyValues(selected []string, rawInput string, trimHash bool) string {
+	var merged []string
+	seen := make(map[string]struct{})
+	addItem := func(raw string) {
+		item := strings.TrimSpace(raw)
+		if trimHash {
+			item = strings.TrimSpace(strings.TrimLeft(item, "#"))
+		}
+		if item == "" {
+			return
+		}
+		if _, ok := seen[item]; ok {
+			return
+		}
+		seen[item] = struct{}{}
+		merged = append(merged, item)
+	}
+
+	for _, s := range selected {
+		for _, part := range SplitTaxonomy(s) {
+			addItem(part)
+		}
+	}
+	for _, part := range SplitTaxonomy(rawInput) {
+		addItem(part)
+	}
+	return strings.Join(merged, ";")
+}
+
 func GenerateUUID() string {
 	return uuid.New().String()
 }

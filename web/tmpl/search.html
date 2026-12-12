@@ -15,6 +15,9 @@
                     <span class="note-color subject-list-alttitle">{{ . }}</span>
                     {{ end }}
                 </h3>
+                {{ if .Series }}
+                <p class="subject-list-series"><label>系列:</label><a href="{{ baseURL }}/series?name={{ .Series }}">{{ .Series }}</a></p>
+                {{ end }}
                 {{ if .Creator }}
                 <p class="subject-list-pub"><label>{{ .CreatorLabel }}:</label>{{ .Creator }}</p>
                 {{ end }}
@@ -30,6 +33,9 @@
                     {{ end }}
                 </p>
                 <p>{{ .MarkDate }} {{ .StatusText }}</p>
+                {{ if .TagList }}
+                <p class="subject-list-tags">{{ range .TagList }}<a href="{{ baseURL }}/tag?name={{ . }}">#{{ . }}</a>{{ end }}</p>
+                {{ end }}
             </div>
         </li>
         {{ end }}
