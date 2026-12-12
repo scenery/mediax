@@ -116,7 +116,6 @@ func updateSubject(uuidStr string, data map[string]string, hasImage int) error {
 	}
 
 	subjectTypeOld := subject.SubjectType
-	subjectStatusOld := subject.Status
 
 	subjectTypeNew := data["subject_type"]
 	subjectStatusNew, err := helpers.StringToInt(data["status"])
@@ -152,18 +151,15 @@ func updateSubject(uuidStr string, data map[string]string, hasImage int) error {
 	subject.UpdatedAt = helpers.GetTimestamp()
 
 	cache.DeleteCache(fmt.Sprintf("subject:%s", uuidStr))
+	cache.ClearCommonCache(subjectTypeOld)
 	cache.ClearPageCache(subjectTypeOld)
+	cache.ClearSearchCache()
 	cache.ClearTaxonomyCache()
-
-	if subjectStatusOld != subjectStatusNew {
-		cache.ClearCommonCache(subjectTypeOld)
-	}
 
 	if subjectTypeOld != subjectTypeNew {
 		dataops.MoveImage(subjectTypeOld, subjectTypeNew, uuidStr)
-		cache.ClearPageCache(subjectTypeNew)
-		cache.ClearCommonCache(subjectTypeOld)
 		cache.ClearCommonCache(subjectTypeNew)
+		cache.ClearPageCache(subjectTypeNew)
 	}
 	return db.Save(&subject).Error
 }
@@ -207,6 +203,7 @@ func addSubject(uuidStr string, data map[string]string, hasImage int) error {
 
 	cache.ClearCommonCache(subjectType)
 	cache.ClearPageCache(subjectType)
+	cache.ClearSearchCache()
 	cache.ClearTaxonomyCache()
 	return nil
 }
@@ -233,6 +230,7 @@ func ManageDelSubject(uuidStr, subjectType string) error {
 	cache.DeleteCache(fmt.Sprintf("subject:%s", uuidStr))
 	cache.ClearCommonCache(subjectType)
 	cache.ClearPageCache(subjectType)
+	cache.ClearSearchCache()
 	cache.ClearTaxonomyCache()
 	return nil
 }

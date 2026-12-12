@@ -110,7 +110,7 @@ func GetHomeSummary(subjectType string) (models.HomeSummary, error) {
 		LastItem:      lastItem,
 	}
 
-	cache.SetCache(cacheKey, result)
+	cache.SetCache(cacheKey, result, 1*time.Hour)
 
 	return result, nil
 }
