@@ -12,6 +12,17 @@ import (
 )
 
 func FetchMediaInfo(subjectType, subjectID, apiTarget, externalURL string) (models.Subject, error) {
+	data, imageURL, err := FetchMediaMetadata(subjectType, subjectID, apiTarget)
+	if err != nil {
+		return data, err
+	}
+
+	PreDownloadImage(imageURL, externalURL)
+
+	return data, nil
+}
+
+func FetchMediaMetadata(subjectType, subjectID, apiTarget string) (models.Subject, string, error) {
 	const doubanAPIHost = "frodo.douban.com"
 	const doubanAPIToken = "0ac44ae016490db2204ce0a042db2916"
 	const bangumiAPIHost = "api.bgm.tv"
@@ -42,7 +53,7 @@ func FetchMediaInfo(subjectType, subjectID, apiTarget, externalURL string) (mode
 		}
 		data, imageURL, err = getDoubanData(subjectType, requestURL, headers)
 		if err != nil {
-			return data, err
+			return data, "", err
 		}
 	case "bangumi":
 		requestURL = fmt.Sprintf("https://%s/v0/subjects/%s", bangumiAPIHost, subjectID)
@@ -52,15 +63,13 @@ func FetchMediaInfo(subjectType, subjectID, apiTarget, externalURL string) (mode
 		}
 		data, imageURL, err = getBangumiData(subjectType, requestURL, headers)
 		if err != nil {
-			return data, err
+			return data, "", err
 		}
 	default:
-		return data, fmt.Errorf("wrong subject type: %s", subjectType)
+		return data, "", fmt.Errorf("wrong subject type: %s", subjectType)
 	}
 
-	PreDownloadImage(imageURL, externalURL)
-
-	return data, err
+	return data, imageURL, nil
 }
 
 func getDoubanData(subjectType, requestURL string, headers map[string]string) (models.Subject, string, error) {

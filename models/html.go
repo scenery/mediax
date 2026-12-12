@@ -228,6 +228,9 @@ type ManageView struct {
 	ExternalURLIcon  template.HTML
 	SubmitURL        string
 	CancelURL        string
+	RefreshURL       string
+	RefreshNotice    string
+	RefreshError     bool
 	ButtonText       string
 	CancelText       string
 	ReadOnlyExternal bool

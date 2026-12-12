@@ -728,6 +728,43 @@ a.subject-outlink {
     font-size: 14px
 }
 
+.edit-page .subject-detail p.external-url-row {
+    position: relative
+}
+
+.edit-page .subject-detail p.external-url-row input {
+    padding-right: 32px
+}
+
+.edit-page .subject-detail .external-refresh-btn {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    min-width: unset;
+    margin: 0;
+    padding: 0;
+    color: var(--sec-note-color);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer
+}
+
+.edit-page .subject-detail .external-refresh-btn:hover {
+    color: var(--link-color)
+}
+
+.refresh-notice {
+    font-size: 14px;
+    color: var(--link-color);
+    margin: -8px 0 14px
+}
+
+.refresh-notice-error {
+    color: #d9534f
+}
+
 .taxonomy-field {
     margin: 0
 }

@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"html/template"
 	"net/http"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/scenery/mediax/config"
@@ -183,13 +185,18 @@ func processManageHTML(pageTitle string, manageType int, subject models.Subject)
 	imageURL := helpers.WithBaseURL(getImageURL(manageType, subject.HasImage, subject.SubjectType, subject.UUID, subject.ExternalURL))
 	labels := getSubjectLabel(subject.SubjectType, subject.Status)
 
-	var submitURL, cancelURL, buttonText, cancelText string
+	var submitURL, cancelURL, refreshURL, buttonText, cancelText string
 	var readOnlyExternal bool
 
 	switch manageType {
 	case 2: // 编辑
 		submitURL = helpers.WithBaseURL(fmt.Sprintf("/%s/%s/edit", subject.SubjectType, subject.UUID))
 		cancelURL = helpers.WithBaseURL(fmt.Sprintf("/%s/%s", subject.SubjectType, subject.UUID))
+		if subject.ExternalURL != "" {
+			if _, _, err := processExternalURL(subject.ExternalURL, subject.SubjectType); err == nil {
+				refreshURL = helpers.WithBaseURL(fmt.Sprintf("/%s/%s/refresh", subject.SubjectType, subject.UUID))
+			}
+		}
 		buttonText = "提交修改"
 		cancelText = "放弃修改"
 	case 3, 4: // 新增
@@ -222,6 +229,7 @@ func processManageHTML(pageTitle string, manageType int, subject models.Subject)
 		ExternalURLIcon:  getExternalURLIcon(subject.ExternalURL),
 		SubmitURL:        submitURL,
 		CancelURL:        cancelURL,
+		RefreshURL:       refreshURL,
 		ButtonText:       buttonText,
 		CancelText:       cancelText,
 		ReadOnlyExternal: readOnlyExternal,
@@ -365,7 +373,10 @@ func getImageURL(manageType, hasImage int, subjectType, uuid, externalURL string
 	if manageType == 4 {
 		imageName, err := dataops.PreDownloadImageName(externalURL)
 		if err == nil {
-			imgURL = fmt.Sprintf("/%s/temp/%s", config.ImageDir, imageName)
+			tempPath := filepath.Join(config.ImageDir, "temp", imageName)
+			if info, statErr := os.Stat(tempPath); statErr == nil && info.Size() > 0 {
+				imgURL = fmt.Sprintf("/%s/temp/%s", config.ImageDir, imageName)
+			}
 		}
 	}
 	return imgURL

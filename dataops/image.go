@@ -13,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"time"
 
 	_ "golang.org/x/image/webp"
@@ -23,6 +24,10 @@ import (
 )
 
 func SaveRemoteImage(imageURL, imageFilePath string, interval bool) error {
+	if strings.TrimSpace(imageURL) == "" {
+		return errors.New("empty image URL")
+	}
+
 	req, err := http.NewRequest("GET", imageURL, nil)
 	if err != nil {
 		return fmt.Errorf("failed to create request for URL %s: %v", imageURL, err)
@@ -46,16 +51,31 @@ func SaveRemoteImage(imageURL, imageFilePath string, interval bool) error {
 		return fmt.Errorf("failed to download image from URL %s, status code: %d", imageURL, resp.StatusCode)
 	}
 
+	contentType := strings.ToLower(resp.Header.Get("Content-Type"))
+	if contentType != "" && !strings.HasPrefix(contentType, "image/") && !strings.HasPrefix(contentType, "application/octet-stream") {
+		io.Copy(io.Discard, resp.Body)
+		return fmt.Errorf("failed to download image from URL %s, unexpected content-type: %s", imageURL, contentType)
+	}
+
 	file, err := os.Create(imageFilePath)
 	if err != nil {
 		io.Copy(io.Discard, resp.Body)
 		return fmt.Errorf("failed to create file for image %s: %v", imageURL, err)
 	}
 
-	defer file.Close()
-	_, err = io.Copy(file, resp.Body)
+	written, err := io.Copy(file, resp.Body)
+	closeErr := file.Close()
 	if err != nil {
+		os.Remove(imageFilePath)
 		return fmt.Errorf("failed to save image from URL %s: %v", imageURL, err)
+	}
+	if closeErr != nil {
+		os.Remove(imageFilePath)
+		return fmt.Errorf("failed to close image file %s: %v", imageFilePath, closeErr)
+	}
+	if written == 0 {
+		os.Remove(imageFilePath)
+		return fmt.Errorf("failed to download image from URL %s: empty response body", imageURL)
 	}
 
 	if interval {
@@ -179,8 +199,10 @@ func PreDownloadImage(imageURL, externalURL string) {
 	}
 
 	imageFilePath := filepath.Join(imageDir, imageName)
+	os.Remove(imageFilePath)
 	err = SaveRemoteImage(imageURL, imageFilePath, false)
 	if err != nil {
+		os.Remove(imageFilePath)
 		log.Print(err)
 		return
 	}

@@ -251,7 +251,7 @@ func getHasImage(manageType int, subjectType, uuidStr, externalURL string) int {
 			return 0
 		}
 		imageFilePath := filepath.Join(config.ImageDir, "temp", imageName)
-		if _, err := os.Stat(imageFilePath); err == nil {
+		if info, err := os.Stat(imageFilePath); err == nil && info.Size() > 0 {
 			return 1
 		}
 	}
