@@ -1,7 +1,7 @@
 {{ define "footer" }}
 <footer>
     <div class="footer-links">
-        <a href="https://github.com/scenery/mediax" target="_blank">mediax-{{ version }}</a>
+        <span><a href="https://github.com/scenery/mediax" target="_blank">mediax-{{ version }}</a> / <a href="{{ baseURL }}/series">series</a> / <a href="{{ baseURL }}/tag">tags</a></span>
         <span class="footer-logged">{{ .Header.User }} · <a href="{{ baseURL }}/logout">logout</a></span>
     </div>
 </footer>
