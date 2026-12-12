@@ -28,6 +28,7 @@ func GetSearchResult(query string, page int, pageSize int) ([]models.SubjectSumm
 	err := db.Table("subject").
 		Where("title LIKE ?", likeQuery).
 		Or("alt_title LIKE ?", likeQuery).
+		Or("creator LIKE ?", likeQuery).
 		Order("created_at DESC").
 		Find(&subjects).Error
 	if err != nil {
