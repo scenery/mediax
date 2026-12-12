@@ -27,6 +27,10 @@ func init() {
 			BaseURL:  "",
 		},
 		SessionTimeout: 7 * 24 * time.Hour,
+		LoginRateLimit: LoginRateLimitConfig{
+			MaxFailures:  5,
+			LockDuration: 5 * time.Minute,
+		},
 		Pagination: PaginationConfig{
 			PageSize: 10,
 		},

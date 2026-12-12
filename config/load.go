@@ -28,14 +28,22 @@ type PaginationConfig struct {
 	PageSize int `json:"page_size"`
 }
 
+type LoginRateLimitConfig struct {
+	MaxFailuresPtr  *int          `json:"max_failures"`
+	MaxFailures     int           `json:"-"`
+	LockDurationStr string        `json:"lock_duration"`
+	LockDuration    time.Duration `json:"-"`
+}
+
 type AppConfig struct {
 	Server            ServerConfig `json:"server"`
 	User              User         `json:"user"`
 	SessionTimeoutStr string       `json:"session_timeout"`
 	SessionTimeout    time.Duration
-	Pagination        PaginationConfig `json:"pagination"`
-	Categories        []string         `json:"categories"`
-	ApiKey            string           `json:"api_key"`
+	LoginRateLimit    LoginRateLimitConfig `json:"login_rate_limit"`
+	Pagination        PaginationConfig     `json:"pagination"`
+	Categories        []string             `json:"categories"`
+	ApiKey            string               `json:"api_key"`
 }
 
 var App AppConfig
@@ -91,6 +99,27 @@ func LoadConfig(path string) error {
 		if cfg.SessionTimeout <= 0 {
 			fmt.Printf("Warning: Invalid session_timeout: %s. Using default.\n", cfg.SessionTimeoutStr)
 			cfg.SessionTimeout = DefaultConfig.SessionTimeout
+		}
+	}
+
+	if cfg.LoginRateLimit.MaxFailuresPtr == nil {
+		cfg.LoginRateLimit.MaxFailures = DefaultConfig.LoginRateLimit.MaxFailures
+	} else if *cfg.LoginRateLimit.MaxFailuresPtr < 0 {
+		fmt.Printf("Warning: Invalid login_rate_limit max_failures: %d (must be >= 0). Using default.\n", *cfg.LoginRateLimit.MaxFailuresPtr)
+		cfg.LoginRateLimit.MaxFailures = DefaultConfig.LoginRateLimit.MaxFailures
+	} else {
+		cfg.LoginRateLimit.MaxFailures = *cfg.LoginRateLimit.MaxFailuresPtr
+	}
+
+	if cfg.LoginRateLimit.LockDurationStr == "" {
+		cfg.LoginRateLimit.LockDuration = DefaultConfig.LoginRateLimit.LockDuration
+	} else {
+		parsedLock, err := time.ParseDuration(cfg.LoginRateLimit.LockDurationStr)
+		if err != nil || parsedLock <= 0 {
+			fmt.Printf("Warning: Invalid login_rate_limit lock_duration: %s. Using default.\n", cfg.LoginRateLimit.LockDurationStr)
+			cfg.LoginRateLimit.LockDuration = DefaultConfig.LoginRateLimit.LockDuration
+		} else {
+			cfg.LoginRateLimit.LockDuration = parsedLock
 		}
 	}
 

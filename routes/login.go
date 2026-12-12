@@ -12,11 +12,6 @@ import (
 	"github.com/scenery/mediax/helpers"
 )
 
-const (
-	maxLoginFailures = 5
-	loginLockWindow  = 5 * time.Minute
-)
-
 type loginAttempt struct {
 	failures  int
 	lastFail  time.Time
@@ -28,6 +23,15 @@ var (
 	loginAttempts   = make(map[string]*loginAttempt)
 )
 
+func loginRateLimitSettings() (int, time.Duration) {
+	maxFailures := config.App.LoginRateLimit.MaxFailures
+	lockWindow := config.App.LoginRateLimit.LockDuration
+	if lockWindow <= 0 {
+		lockWindow = config.DefaultConfig.LoginRateLimit.LockDuration
+	}
+	return maxFailures, lockWindow
+}
+
 func getClientIP(r *http.Request) string {
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {
@@ -37,6 +41,11 @@ func getClientIP(r *http.Request) string {
 }
 
 func isLoginRateLimited(ip string) bool {
+	maxFailures, lockWindow := loginRateLimitSettings()
+	if maxFailures <= 0 {
+		return false
+	}
+
 	loginAttemptsMu.Lock()
 	defer loginAttemptsMu.Unlock()
 
@@ -45,7 +54,7 @@ func isLoginRateLimited(ip string) bool {
 		if now.Before(attempt.lockUntil) {
 			return true
 		}
-		if now.Sub(attempt.lastFail) > loginLockWindow {
+		if now.Sub(attempt.lastFail) > lockWindow {
 			delete(loginAttempts, ip)
 		}
 	}
@@ -53,6 +62,11 @@ func isLoginRateLimited(ip string) bool {
 }
 
 func recordLoginFailure(ip string) {
+	maxFailures, lockWindow := loginRateLimitSettings()
+	if maxFailures <= 0 {
+		return
+	}
+
 	loginAttemptsMu.Lock()
 	defer loginAttemptsMu.Unlock()
 
@@ -60,21 +74,21 @@ func recordLoginFailure(ip string) {
 	// 顺带清理长时间无活动的旧记录，防止内存增长
 	if len(loginAttempts) > 1000 {
 		for k, v := range loginAttempts {
-			if now.Sub(v.lastFail) > loginLockWindow && now.After(v.lockUntil) {
+			if now.Sub(v.lastFail) > lockWindow && now.After(v.lockUntil) {
 				delete(loginAttempts, k)
 			}
 		}
 	}
 
 	attempt, ok := loginAttempts[ip]
-	if !ok || now.Sub(attempt.lastFail) > loginLockWindow {
+	if !ok || now.Sub(attempt.lastFail) > lockWindow {
 		attempt = &loginAttempt{}
 		loginAttempts[ip] = attempt
 	}
 	attempt.failures++
 	attempt.lastFail = now
-	if attempt.failures >= maxLoginFailures {
-		attempt.lockUntil = now.Add(loginLockWindow)
+	if attempt.failures >= maxFailures {
+		attempt.lockUntil = now.Add(lockWindow)
 		attempt.failures = 0
 	}
 }

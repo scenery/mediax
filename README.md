@@ -31,6 +31,10 @@ mediaX 从 [v0.6.0](https://github.com/scenery/mediax/releases/tag/v0.6.0) 版�
         "password": "{bcrypt}$2a$password"
     },
     "session_timeout": "168h",
+    "login_rate_limit": {
+        "max_failures": 5,
+        "lock_duration": "5m"
+    },
     "categories": ["book", "movie", "tv", "anime", "game"],
     "pagination": {
         "page_size": 10
@@ -48,6 +52,7 @@ mediaX 从 [v0.6.0](https://github.com/scenery/mediax/releases/tag/v0.6.0) 版�
 - username: 用户名，限制 1 至 64 个字符
 - password: 密码，限制 4 至 64 个字符
 - session_timeout: 登录过期时间，默认 168h（7天）
+- login_rate_limit: IP 登录失败限流配置，其中 `max_failures` 为连续失败次数上限（默认 5，设为 0 关闭限流），`lock_duration` 为触发后的锁定时长（默认 5m）
 - categories: 开启的分类模块，默认全部开启
 - page_size: 分页条目数量，限制 10 至 50 长度
 - api_key: 默认为空，不启用 API 功能
