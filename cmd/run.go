@@ -8,6 +8,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/scenery/mediax/config"
 	"github.com/scenery/mediax/database"
@@ -189,7 +190,14 @@ func startServer(port int) {
 
 `)
 	fmt.Printf("mediaX %s is running at: http://%s%s\n", version.Version, address, config.App.Server.BaseURL)
-	err := http.ListenAndServe(address, nil)
+	server := &http.Server{
+		Addr:              address,
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       30 * time.Second,
+		WriteTimeout:      60 * time.Second,
+		IdleTimeout:       120 * time.Second,
+	}
+	err := server.ListenAndServe()
 	if err != nil {
 		log.Fatalf("mediaX failed to start: %v", err)
 	}

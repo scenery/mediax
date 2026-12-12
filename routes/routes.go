@@ -46,7 +46,7 @@ func buildHandler() http.Handler {
 
 	// Routes
 	appMux.Handle("/images/", securedImageHandler)
-	appMux.HandleFunc("/login", handleLogin)
+	appMux.Handle("/login", auth.LoginSecurityHeadersMiddleware(http.HandlerFunc(handleLogin)))
 
 	protectedMux.Handle("/static/", securedStaticHandler)
 

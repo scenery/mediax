@@ -3,8 +3,10 @@ package routes
 import (
 	"bytes"
 	"fmt"
+	"html"
 	"html/template"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -342,26 +344,21 @@ func getSubjectLabel(subjectType string, status int) map[string]string {
 }
 
 func getExternalURLIcon(externalURL string) template.HTML {
-	siteName := func(url string) string {
-		switch {
-		case strings.Contains(url, "douban.com"):
-			return "douban"
-		case strings.Contains(url, "bgm.tv"), strings.Contains(url, "bangumi.tv"):
-			return "bangumi"
-		default:
-			return "other"
-		}
+	parsedURL, err := url.Parse(strings.TrimSpace(externalURL))
+	if err != nil || (parsedURL.Scheme != "http" && parsedURL.Scheme != "https") || parsedURL.Host == "" {
+		return template.HTML(html.EscapeString(externalURL))
 	}
 
-	site := siteName(externalURL)
+	safeURL := html.EscapeString(parsedURL.String())
+	host := strings.ToLower(parsedURL.Hostname())
 
-	switch site {
-	case "douban":
-		return template.HTML(fmt.Sprintf(`<a class="subject-outlink link-douban" href="%s" target="_blank" rel="noopener noreferrer">豆瓣</a>`, externalURL))
-	case "bangumi":
-		return template.HTML(fmt.Sprintf(`<a class="subject-outlink link-bangumi" href="%s" target="_blank" rel="noopener noreferrer">Bangumi</a>`, externalURL))
+	switch {
+	case host == "douban.com" || strings.HasSuffix(host, ".douban.com"):
+		return template.HTML(fmt.Sprintf(`<a class="subject-outlink link-douban" href="%s" target="_blank" rel="noopener noreferrer">豆瓣</a>`, safeURL))
+	case host == "bgm.tv" || strings.HasSuffix(host, ".bgm.tv") || host == "bangumi.tv" || strings.HasSuffix(host, ".bangumi.tv"):
+		return template.HTML(fmt.Sprintf(`<a class="subject-outlink link-bangumi" href="%s" target="_blank" rel="noopener noreferrer">Bangumi</a>`, safeURL))
 	default:
-		return template.HTML(fmt.Sprintf(`<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>`, externalURL, externalURL))
+		return template.HTML(fmt.Sprintf(`<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>`, safeURL, safeURL))
 	}
 }
 

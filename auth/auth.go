@@ -15,9 +15,8 @@ import (
 const AuthCookieName = "session"
 
 type SessionData struct {
-	// ID            int
-	// CreatedAt     time.Time
 	Authenticated bool
+	ExpiresAt     time.Time
 }
 
 // In-memory session storage
@@ -30,9 +29,18 @@ func CreateSession(w http.ResponseWriter) error {
 		return fmt.Errorf("failed to generate session token: %w", err)
 	}
 
+	expiresAt := time.Now().Add(config.App.SessionTimeout)
+
 	sessionsMutex.Lock()
+	now := time.Now()
+	for k, s := range sessions {
+		if now.After(s.ExpiresAt) {
+			delete(sessions, k)
+		}
+	}
 	sessions[token] = SessionData{
 		Authenticated: true,
+		ExpiresAt:     expiresAt,
 	}
 	sessionsMutex.Unlock()
 
@@ -40,7 +48,7 @@ func CreateSession(w http.ResponseWriter) error {
 		Name:     AuthCookieName,
 		Value:    token,
 		Path:     cookiePath(),
-		Expires:  time.Now().Add(config.App.SessionTimeout),
+		Expires:  expiresAt,
 		HttpOnly: true,
 		Secure:   config.App.Server.UseHTTPS,
 		SameSite: http.SameSiteStrictMode,
@@ -73,6 +81,10 @@ func IsAuthenticated(r *http.Request) bool {
 
 	sessionsMutex.Lock()
 	session, ok := sessions[token]
+	if ok && time.Now().After(session.ExpiresAt) {
+		delete(sessions, token)
+		ok = false
+	}
 	sessionsMutex.Unlock()
 	if !ok {
 		return false
