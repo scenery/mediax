@@ -1,7 +1,6 @@
 package handlers
 
 import (
-	"errors"
 	"fmt"
 	"time"
 
@@ -9,7 +8,6 @@ import (
 	"github.com/scenery/mediax/database"
 	"github.com/scenery/mediax/helpers"
 	"github.com/scenery/mediax/models"
-	"gorm.io/gorm"
 )
 
 func GetRecentSubjects(limit int) (map[string][]models.SubjectSummary, error) {
@@ -59,8 +57,8 @@ func GetHomeSummary(subjectType string) (models.HomeSummary, error) {
 		Order("mark_date desc").
 		Limit(1).
 		Select("uuid, subject_type, title, mark_date, status").
-		First(&lastSubject).Error
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		Find(&lastSubject).Error
+	if err != nil {
 		return models.HomeSummary{}, err
 	}
 
@@ -69,7 +67,7 @@ func GetHomeSummary(subjectType string) (models.HomeSummary, error) {
 		Where("subject_type = ? AND status = 3 AND mark_date IS NOT NULL AND mark_date != ''", subjectType).
 		Order("mark_date desc").
 		Find(&subjects).Error
-	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+	if err != nil {
 		return models.HomeSummary{}, err
 	}
 

@@ -26,10 +26,11 @@ func InitDB() {
 	dbLogger := logger.New(
 		log.New(os.Stdout, "\r\n", log.LstdFlags),
 		logger.Config{
-			SlowThreshold:        time.Second,
-			LogLevel:             logger.Error,
-			ParameterizedQueries: true,
-			Colorful:             true,
+			SlowThreshold:             time.Second,
+			LogLevel:                  logger.Error,
+			IgnoreRecordNotFoundError: true,
+			ParameterizedQueries:      true,
+			Colorful:                  true,
 		},
 	)
 
