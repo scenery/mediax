@@ -1,0 +1,227 @@
+{{ define "main" }}
+<main class="user-page">
+    <section class="user-hero">
+        <div class="user-hero-head">
+            <h1 class="user-hero-title">{{ .Header.User }}</h1>
+            <p class="user-hero-sub">
+                {{ if .SinceYear }}自 {{ .SinceYear }} 年起 · {{ end }}累计收录 <strong>{{ .AllTotalCount }}</strong> 部作品
+            </p>
+        </div>
+
+        {{ if .AvailableYears }}
+        <nav class="user-year-switcher" aria-label="年份切换">
+            <a href="{{ baseURL }}/user?year=all" class="year-pill{{ if eq .SelectedYear "all" }} year-pill-active{{ end }}">全部</a>
+            {{ range .AvailableYears }}
+            <a href="{{ baseURL }}/user?year={{ . }}" class="year-pill{{ if eq $.SelectedYear . }} year-pill-active{{ end }}">{{ . }}</a>
+            {{ end }}
+        </nav>
+        {{ end }}
+    </section>
+
+    <section class="bento-section">
+        <input type="checkbox" id="doing-toggle" hidden>
+        <div class="bento-section-head">
+            <h2>正在进行中</h2>
+            <div class="bento-section-actions">
+                <span class="bento-section-meta">{{ .DoingTotal }} 部</span>
+                {{ if .DoingMore }}
+                <label for="doing-toggle" class="doing-toggle-btn">
+                    <span class="doing-toggle-expand">展开全部</span>
+                    <span class="doing-toggle-collapse">收起</span>
+                </label>
+                {{ end }}
+            </div>
+        </div>
+
+        {{ if .DoingPreview }}
+        <div class="doing-grid">
+            {{ range .DoingPreview }}
+            <a class="doing-card" href="{{ .SubjectURL }}">
+                <div class="doing-cover">
+                    <img src="{{ .ImageURL }}" alt="{{ .Title }}" loading="lazy">
+                </div>
+                <div class="doing-info">
+                    <span class="doing-badge cat-bg-{{ .SubjectType }}">{{ .SubjectTypeName }} · {{ .StatusText }}</span>
+                    <h3 class="doing-title">{{ .Title }}</h3>
+                    {{ if .MarkDate }}
+                    <span class="doing-date">{{ .MarkDate }}</span>
+                    {{ end }}
+                </div>
+            </a>
+            {{ end }}
+            {{ range .DoingMore }}
+            <a class="doing-card doing-card-extra" href="{{ .SubjectURL }}">
+                <div class="doing-cover">
+                    <img src="{{ .ImageURL }}" alt="{{ .Title }}" loading="lazy">
+                </div>
+                <div class="doing-info">
+                    <span class="doing-badge cat-bg-{{ .SubjectType }}">{{ .SubjectTypeName }} · {{ .StatusText }}</span>
+                    <h3 class="doing-title">{{ .Title }}</h3>
+                    {{ if .MarkDate }}
+                    <span class="doing-date">{{ .MarkDate }}</span>
+                    {{ end }}
+                </div>
+            </a>
+            {{ end }}
+        </div>
+        {{ else }}
+        <div class="bento-card bento-empty">
+            <i>此刻暂无在看、在读或游玩中的作品。</i>
+        </div>
+        {{ end }}
+    </section>
+
+    <section class="bento-section">
+        <div class="bento-section-head">
+            <h2>{{ if eq .SelectedYear "all" }}累计概览{{ else }}{{ .SelectedYear }} 年度回顾{{ end }}</h2>
+            <span class="bento-section-meta">已完成记录</span>
+        </div>
+
+        <div class="bento-kpis">
+            <div class="bento-card kpi-card">
+                <span class="kpi-label">已完成</span>
+                <strong class="kpi-value">{{ .DoneCount }}</strong>
+                <span class="kpi-note">{{ if eq .SelectedYear "all" }}历史累计{{ else }}{{ .SelectedYear }} 年完成{{ end }}</span>
+            </div>
+            <div class="bento-card kpi-card">
+                <span class="kpi-label">平均评分</span>
+                <strong class="kpi-value">{{ .AvgRating }}<small>/10</small></strong>
+                <span class="kpi-note">共 {{ .RatedCount }} 条已评</span>
+            </div>
+            <div class="bento-card kpi-card">
+                <span class="kpi-label">高分佳作</span>
+                <strong class="kpi-value">{{ .HighRatedCount }}</strong>
+                <span class="kpi-note">≥ 8 分 · 占 {{ .HighRatedPct }}%</span>
+            </div>
+            <div class="bento-card kpi-card">
+                <span class="kpi-label">最常记录</span>
+                {{ if gt .FavoriteCat.Count 0 }}
+                <strong class="kpi-value kpi-value-text cat-text-{{ .FavoriteCat.SubjectType }}">{{ .FavoriteCat.Name }}</strong>
+                <span class="kpi-note">{{ .FavoriteCat.Count }} {{ .FavoriteCat.Unit }} · 占 {{ .FavoriteCat.Percent }}%</span>
+                {{ else }}
+                <strong class="kpi-value">—</strong>
+                <span class="kpi-note">暂无记录</span>
+                {{ end }}
+            </div>
+        </div>
+
+        {{ if .ChartBars }}
+        <div class="bento-card chart-card">
+            <div class="bento-card-head">
+                <h3>{{ .ChartTitle }}</h3>
+                <span class="bento-card-sub">{{ .ChartSubtitle }}</span>
+            </div>
+            <svg class="user-bar-chart" viewBox="0 0 {{ .ChartWidth }} 124" role="img" aria-label="{{ .ChartTitle }}">
+                {{ range .ChartBars }}
+                <g class="chart-col">
+                    <rect class="chart-track" x="{{ .X }}" y="20" width="22" height="76" rx="8"></rect>
+                    {{ if gt .BarH 0 }}
+                    <rect class="chart-bar{{ if .IsPeak }} chart-bar-peak{{ end }}" x="{{ .X }}" y="{{ .BarY }}" width="22" height="{{ .BarH }}" rx="8"></rect>
+                    <text class="chart-val{{ if .IsPeak }} chart-val-peak{{ end }}" x="{{ .LabelX }}" y="{{ .TextY }}" text-anchor="middle">{{ .Count }}</text>
+                    {{ end }}
+                    {{ if .LinkYear }}
+                    <a href="{{ baseURL }}/user?year={{ .LinkYear }}">
+                        <text class="chart-label chart-label-link" x="{{ .LabelX }}" y="114" text-anchor="middle">{{ .Label }}</text>
+                    </a>
+                    {{ else }}
+                    <text class="chart-label" x="{{ .LabelX }}" y="114" text-anchor="middle">{{ .Label }}</text>
+                    {{ end }}
+                </g>
+                {{ end }}
+            </svg>
+        </div>
+        {{ end }}
+
+        <div class="bento-two-col">
+            <div class="bento-card">
+                <div class="bento-card-head">
+                    <h3>分类构成</h3>
+                    <span class="bento-card-sub">按完成量</span>
+                </div>
+                <div class="stat-list">
+                    {{ range .CategoryStats }}
+                    <a class="stat-row" href="{{ baseURL }}/{{ .SubjectType }}">
+                        <div class="stat-row-top">
+                            <span class="stat-row-name"><i class="cat-dot cat-dot-{{ .SubjectType }}"></i>{{ .Name }}</span>
+                            <span class="stat-row-num">{{ .Count }} <small>{{ .Unit }} · {{ .Percent }}%</small></span>
+                        </div>
+                        <progress class="stat-progress cat-progress-{{ .SubjectType }}" value="{{ .BarWidth }}" max="100"></progress>
+                    </a>
+                    {{ end }}
+                </div>
+            </div>
+
+            <div class="bento-card">
+                <div class="bento-card-head">
+                    <h3>评分分布</h3>
+                    <span class="bento-card-sub">共 {{ .RatedCount }} 条</span>
+                </div>
+                <div class="stat-list">
+                    {{ range .RatingBuckets }}
+                    <div class="stat-row stat-row-static">
+                        <div class="stat-row-top">
+                            <span class="stat-row-name"><span class="rating-stars-mini">{{ .Stars }}</span> {{ .Label }}</span>
+                            <span class="stat-row-num">{{ .Count }}</span>
+                        </div>
+                        <progress class="stat-progress rating-progress" value="{{ .BarWidth }}" max="100"></progress>
+                    </div>
+                    {{ end }}
+                </div>
+            </div>
+        </div>
+
+        {{ if .TopRatedItems }}
+        <div class="bento-card">
+            <div class="bento-card-head">
+                <h3>高分精选</h3>
+                <span class="bento-card-sub">{{ if eq .SelectedYear "all" }}历年最高评价{{ else }}{{ .SelectedYear }} 年最高评价{{ end }}</span>
+            </div>
+            <div class="top-poster-grid">
+                {{ range .TopRatedItems }}
+                <a class="top-poster-card" href="{{ .SubjectURL }}">
+                    <div class="top-poster-cover">
+                        <img src="{{ .ImageURL }}" alt="{{ .Title }}" loading="lazy">
+                        <span class="top-poster-score">{{ .Rating }}</span>
+                    </div>
+                    <span class="top-poster-title">{{ .Title }}</span>
+                    <span class="top-poster-meta">{{ .SubjectTypeName }} · {{ .MarkDate }}</span>
+                </a>
+                {{ end }}
+            </div>
+        </div>
+        {{ end }}
+
+        {{ if or .TopTags .TopSeries }}
+        <div class="bento-two-col">
+            {{ if .TopTags }}
+            <div class="bento-card">
+                <div class="bento-card-head">
+                    <h3>高频标签</h3>
+                    <a class="bento-card-link" href="{{ baseURL }}/tag">全部</a>
+                </div>
+                <div class="bento-pills">
+                    {{ range .TopTags }}
+                    <a class="bento-pill" href="{{ baseURL }}/tag?name={{ .Name }}">#{{ .Name }}<span>{{ .Count }}</span></a>
+                    {{ end }}
+                </div>
+            </div>
+            {{ end }}
+
+            {{ if .TopSeries }}
+            <div class="bento-card">
+                <div class="bento-card-head">
+                    <h3>常追系列</h3>
+                    <a class="bento-card-link" href="{{ baseURL }}/series">全部</a>
+                </div>
+                <div class="bento-pills">
+                    {{ range .TopSeries }}
+                    <a class="bento-pill" href="{{ baseURL }}/series?name={{ .Name }}">{{ .Name }}<span>{{ .Count }}</span></a>
+                    {{ end }}
+                </div>
+            </div>
+            {{ end }}
+        </div>
+        {{ end }}
+    </section>
+</main>
+{{ end }}

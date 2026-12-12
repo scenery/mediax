@@ -213,6 +213,81 @@ type TaxonomyListView struct {
 	Subjects     []CategoryViewItem
 }
 
+type UserDoingItem struct {
+	SubjectType     string
+	SubjectTypeName string
+	StatusText      string
+	Title           string
+	MarkDate        string
+	SubjectURL      string
+	ImageURL        string
+}
+
+type UserCategoryStat struct {
+	SubjectType string
+	Name        string
+	Unit        string
+	Count       int
+	Percent     int
+	BarWidth    int
+}
+
+type UserRatingBucket struct {
+	Label    string
+	Stars    string
+	Count    int
+	BarWidth int
+}
+
+type UserChartBar struct {
+	Label    string
+	LinkYear string
+	Count    int
+	X        int
+	BarY     int
+	BarH     int
+	LabelX   int
+	TextY    int
+	IsPeak   bool
+}
+
+type UserTopItem struct {
+	Title           string
+	SubjectType     string
+	SubjectTypeName string
+	Rating          int
+	MarkDate        string
+	SubjectURL      string
+	ImageURL        string
+}
+
+type UserView struct {
+	Header          Header
+	PageTitle       string
+	SelectedYear    string
+	AvailableYears  []string
+	SinceYear       string
+	AllTotalCount   int
+	DoingTotal      int
+	DoingPreview    []UserDoingItem
+	DoingMore       []UserDoingItem
+	DoneCount       int
+	RatedCount      int
+	AvgRating       string
+	HighRatedCount  int
+	HighRatedPct    int
+	FavoriteCat     UserCategoryStat
+	ChartTitle      string
+	ChartSubtitle   string
+	ChartWidth      int
+	ChartBars       []UserChartBar
+	CategoryStats   []UserCategoryStat
+	RatingBuckets   []UserRatingBucket
+	TopTags         []TaxonomyCount
+	TopSeries       []TaxonomyCount
+	TopRatedItems   []UserTopItem
+}
+
 type ManageView struct {
 	Header           Header
 	PageTitle        string

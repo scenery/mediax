@@ -1,6 +1,6 @@
 {{ define "main" }}
 <main>
-    <h1 class="page-heading">👋 {{ .Header.User }} ~ {{ .TimePeriod }}</h1>
+    <h1 class="page-heading">👋 <a class="home-user-link" href="{{ baseURL }}/user">{{ .Header.User }}</a> ~ {{ .TimePeriod }}</h1>
     {{ range .RecentGroups }}
     <section class="home-section">
         <div class="home-section-heading">

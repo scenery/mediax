@@ -89,4 +89,7 @@ var CategoryInfoMap = map[string]CategoryInfo{
 	"tag": {
 		Name: "标签",
 	},
+	"user": {
+		Name: "个人档案",
+	},
 }
