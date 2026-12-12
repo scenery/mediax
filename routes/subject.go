@@ -221,13 +221,14 @@ func handleDeleteSubject(w http.ResponseWriter, r *http.Request, subjectType, uu
 		return
 	}
 	deleteConfirm := r.FormValue("confirm_delete")
-	if deleteConfirm == "purge-it" {
-		err = handlers.ManageDelSubject(uuidStr, subjectType)
-		if err != nil {
-			handleError(w, fmt.Sprint(err), "home", 500)
-			return
-		}
-		http.Redirect(w, r, helpers.WithBaseURL("/"+subjectType), http.StatusSeeOther)
+	if deleteConfirm != "purge-it" {
+		http.Redirect(w, r, helpers.WithBaseURL(fmt.Sprintf("/%s/%s", subjectType, uuidStr)), http.StatusSeeOther)
 		return
 	}
+	err = handlers.ManageDelSubject(uuidStr, subjectType)
+	if err != nil {
+		handleError(w, fmt.Sprint(err), "home", 500)
+		return
+	}
+	http.Redirect(w, r, helpers.WithBaseURL("/"+subjectType), http.StatusSeeOther)
 }

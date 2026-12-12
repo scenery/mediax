@@ -5,7 +5,9 @@ import (
 	"html/template"
 	"math"
 	"net/http"
+	"net/url"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/scenery/mediax/config"
 	"github.com/scenery/mediax/handlers"
@@ -15,9 +17,10 @@ import (
 
 func handleSearch(w http.ResponseWriter, r *http.Request) {
 	query := strings.TrimSpace(r.URL.Query().Get("q"))
-	if len(query) < 4 || len(query) > 32 {
-		errorMessage := "search keyword must be between 4 and 32 characters (2 至 16 个汉字)"
-		handleError(w, errorMessage, "home", 302)
+	queryLen := utf8.RuneCountInString(query)
+	if queryLen < 2 || queryLen > 32 {
+		errorMessage := "search keyword must be between 2 and 32 characters"
+		handleError(w, errorMessage, "home", http.StatusBadRequest)
 		return
 	}
 
@@ -58,6 +61,11 @@ func handleSearch(w http.ResponseWriter, r *http.Request) {
 		total = len(subjects)
 	}
 
+	totalPages := int(math.Ceil(float64(total) / float64(pageSize)))
+	if totalPages > 0 && page > totalPages {
+		page = 1
+	}
+
 	start := (page - 1) * pageSize
 	end := start + pageSize
 	if start > total {
@@ -68,8 +76,7 @@ func handleSearch(w http.ResponseWriter, r *http.Request) {
 	}
 	pagedSubjects := subjects[start:end]
 
-	totalPages := int(math.Ceil(float64(total) / float64(pageSize)))
-	pageParams := fmt.Sprintf("&q=%s&subject_type=%s", query, subjectType)
+	pageParams := fmt.Sprintf("&q=%s&subject_type=%s", url.QueryEscape(query), url.QueryEscape(subjectType))
 
 	data := models.SearchView{
 		Header:      helpers.GetHeader("search"),

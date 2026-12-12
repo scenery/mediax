@@ -70,6 +70,7 @@ func ManageSubject(w http.ResponseWriter, r *http.Request, uuidStr string) (stri
 	externalURL := data["external_url"]
 
 	hasImage := getHasImage(manageType, subjectType, uuidStr, externalURL)
+	uploadedImage := false
 	file, header, err := r.FormFile("image")
 	if err == nil {
 		defer file.Close()
@@ -80,6 +81,7 @@ func ManageSubject(w http.ResponseWriter, r *http.Request, uuidStr string) (stri
 		}
 
 		hasImage = 1
+		uploadedImage = true
 
 		err = dataops.SaveUploadedImage(file, subjectType, uuidStr)
 		if err != nil {
@@ -93,7 +95,7 @@ func ManageSubject(w http.ResponseWriter, r *http.Request, uuidStr string) (stri
 		err = updateSubject(uuidStr, data, hasImage)
 	case 3, 4:
 		err = addSubject(uuidStr, data, hasImage)
-		if err == nil && manageType == 4 && hasImage == 1 {
+		if err == nil && manageType == 4 && hasImage == 1 && !uploadedImage {
 			dataops.MovePreDownloadedImage(subjectType, externalURL, uuidStr)
 		}
 	}

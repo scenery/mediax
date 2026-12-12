@@ -257,9 +257,8 @@ func requestAPI(requestURL string, headers map[string]string) ([]byte, error) {
 			time.Sleep(retryDelay)
 			continue
 		}
-		defer resp.Body.Close()
-
 		if resp.StatusCode != http.StatusOK {
+			resp.Body.Close()
 			err = fmt.Errorf("bad status: %s", resp.Status)
 			fmt.Printf("Attempt %d: received bad status, error: %v\n", i+1, err)
 			time.Sleep(retryDelay)
@@ -267,6 +266,7 @@ func requestAPI(requestURL string, headers map[string]string) ([]byte, error) {
 		}
 
 		body, err = io.ReadAll(resp.Body)
+		resp.Body.Close()
 		if err != nil {
 			fmt.Printf("Attempt %d: failed to read response body, error: %v\n", i+1, err)
 			time.Sleep(retryDelay)

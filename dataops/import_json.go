@@ -125,11 +125,6 @@ func importDoubanJSON(filePath string, downloadImage bool) error {
 			continue
 		}
 
-		hasImage := 1
-		if !downloadImage {
-			hasImage = 0
-		}
-
 		doubanSubject := models.Subject{
 			UUID:        uuidStr,
 			SubjectType: subjectType,
@@ -139,7 +134,7 @@ func importDoubanJSON(filePath string, downloadImage bool) error {
 			Press:       press,
 			Status:      getDoubanStatus(item.Interest.Status),
 			Rating:      item.Interest.Rating.Value * 2,
-			HasImage:    hasImage,
+			HasImage:    0,
 			ExternalURL: externalURL,
 			Summary:     summary,
 			Comment:     item.Interest.Comment,
@@ -151,9 +146,9 @@ func importDoubanJSON(filePath string, downloadImage bool) error {
 
 		if err := db.Create(&doubanSubject).Error; err != nil {
 			fmt.Printf("[%d/%d] Failed to insert subject record for %s: %v\n", index+1, total, externalURL, err)
-		} else {
-			fmt.Printf("[%d/%d] Subject with external URL <%s> inserted successfully\n", index+1, total, externalURL)
+			continue
 		}
+		fmt.Printf("[%d/%d] Subject with external URL <%s> inserted successfully\n", index+1, total, externalURL)
 
 		if downloadImage {
 			imageURL := item.Interest.Subject.Cover.Normal
@@ -166,12 +161,11 @@ func importDoubanJSON(filePath string, downloadImage bool) error {
 			if err := SaveRemoteImage(imageURL, imageFilePath, true); err != nil {
 				fmt.Printf("Failed to download image: %v\n", err)
 			} else {
+				db.Model(&models.Subject{}).Where("uuid = ?", uuidStr).Update("has_image", 1)
 				fmt.Printf("<%s> Cover image downloaded: %s\n", externalURL, imageFilePath)
-			}
-
-			err = GenerateThumbnail(subjectType, uuidStr, false)
-			if err != nil {
-				fmt.Printf("Failed to generate thumbnail: %v", err)
+				if err := GenerateThumbnail(subjectType, uuidStr, false); err != nil {
+					fmt.Printf("Failed to generate thumbnail: %v\n", err)
+				}
 			}
 		}
 	}
@@ -245,10 +239,6 @@ func importBangumiJSON(filePath string, downloadImage bool) error {
 			continue
 		}
 
-		hasImage := 1
-		if !downloadImage {
-			hasImage = 0
-		}
 		title, altTitle := getBangumiTitle(item.Subject.Name, item.Subject.NameCN)
 
 		bangumiSubject := models.Subject{
@@ -259,7 +249,7 @@ func importBangumiJSON(filePath string, downloadImage bool) error {
 			Status:      getBangumiStatus(item.Type),
 			Rating:      item.Rate,
 			ExternalURL: externalURL,
-			HasImage:    hasImage,
+			HasImage:    0,
 			Summary:     item.Subject.ShortSummary,
 			Comment:     item.Comment,
 			PubDate:     item.Subject.Date,
@@ -270,9 +260,9 @@ func importBangumiJSON(filePath string, downloadImage bool) error {
 
 		if err := db.Create(&bangumiSubject).Error; err != nil {
 			fmt.Printf("[%d/%d] Failed to insert subject record for %s: %v\n", total-i, total, externalURL, err)
-		} else {
-			fmt.Printf("[%d/%d] Subject with external URL <%s> inserted successfully\n", total-i, total, externalURL)
+			continue
 		}
+		fmt.Printf("[%d/%d] Subject with external URL <%s> inserted successfully\n", total-i, total, externalURL)
 
 		if downloadImage {
 			imageURL := item.Subject.Images.Common
@@ -285,12 +275,11 @@ func importBangumiJSON(filePath string, downloadImage bool) error {
 			if err := SaveRemoteImage(imageURL, imageFilePath, true); err != nil {
 				fmt.Printf("Failed to download image: %v\n", err)
 			} else {
+				db.Model(&models.Subject{}).Where("uuid = ?", uuidStr).Update("has_image", 1)
 				fmt.Printf("<%s> Cover image downloaded: %s\n", externalURL, imageFilePath)
-			}
-
-			err = GenerateThumbnail(subjectType, uuidStr, false)
-			if err != nil {
-				fmt.Printf("Failed to generate thumbnail: %v", err)
+				if err := GenerateThumbnail(subjectType, uuidStr, false); err != nil {
+					fmt.Printf("Failed to generate thumbnail: %v\n", err)
+				}
 			}
 		}
 	}

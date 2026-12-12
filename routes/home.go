@@ -16,6 +16,7 @@ func redirectToHome(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, helpers.WithBaseURL("/home"), http.StatusSeeOther)
 		return
 	}
+	handleError(w, "404 page not found", "home", http.StatusNotFound)
 }
 
 func handleHomePage(w http.ResponseWriter, r *http.Request) {
