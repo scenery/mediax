@@ -42,7 +42,9 @@ func buildHandler() http.Handler {
 	cachedImageHandler := auth.CacheControlMiddleware(imageFileHandler)
 
 	securedStaticHandler := auth.SecurityHeadersMiddleware(cachedStaticHandler)
-	securedImageHandler := auth.SecurityHeadersMiddleware(cachedImageHandler)
+	securedImageHandler := auth.SecurityHeadersMiddleware(
+		auth.SessionOrAPIAuthMiddleware(config.App.ApiKey)(cachedImageHandler),
+	)
 
 	// Routes
 	appMux.Handle("/static/", securedStaticHandler)

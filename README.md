@@ -210,4 +210,7 @@ curl "http://localhost:8080/api/v0/collection?type=book&limit=5" \
 # 获取第 6 至 10 条图书数据
 curl "http://localhost:8080/api/v0/collection?type=book&limit=5&offset=5" \
   -H "Authorization: Bearer 6ElNVkplRJgasQKfRyFNRDvxl0iV1kebIJpVl9Dt_Eg="
+# 获取条目封面图（未登录时同样需要携带 API Key）
+curl "http://localhost:8080/images/book/<uuid>.jpg" \
+  -H "Authorization: Bearer 6ElNVkplRJgasQKfRyFNRDvxl0iV1kebIJpVl9Dt_Eg="
 ```

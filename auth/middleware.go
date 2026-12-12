@@ -35,11 +35,28 @@ func AuthMiddleware(next http.Handler) http.Handler {
 
 const BearerTokenPrefix = "Bearer "
 
-func APIAuthMiddleware(expectedHashedKey string) func(http.Handler) http.Handler {
+func decodeHashedAPIKey(expectedHashedKey string) []byte {
 	expectedHashedKeyBytes, err := base64.StdEncoding.DecodeString(expectedHashedKey)
 	if err != nil {
 		log.Fatalf("Error: Invalid Base64 encoding for api_key '%s': %v", expectedHashedKey, err)
 	}
+	return expectedHashedKeyBytes
+}
+
+func isValidAPIToken(token string, expectedHashedKeyBytes []byte) bool {
+	if len(expectedHashedKeyBytes) == 0 || token == "" {
+		return false
+	}
+	hasher := sha256.New()
+	hasher.Write([]byte(token))
+	incomingHashBytes := hasher.Sum(nil)
+
+	return len(incomingHashBytes) == len(expectedHashedKeyBytes) &&
+		subtle.ConstantTimeCompare(incomingHashBytes, expectedHashedKeyBytes) == 1
+}
+
+func APIAuthMiddleware(expectedHashedKey string) func(http.Handler) http.Handler {
+	expectedHashedKeyBytes := decodeHashedAPIKey(expectedHashedKey)
 
 	if expectedHashedKey == "" || len(expectedHashedKeyBytes) == 0 {
 		log.Println("Info: API Key is not configured. All API requests will be denied with 403.")
@@ -63,12 +80,7 @@ func APIAuthMiddleware(expectedHashedKey string) func(http.Handler) http.Handler
 				return
 			}
 
-			hasher := sha256.New()
-			hasher.Write([]byte(token))
-			incomingHashBytes := hasher.Sum(nil)
-
-			if len(incomingHashBytes) != len(expectedHashedKeyBytes) ||
-				subtle.ConstantTimeCompare(incomingHashBytes, expectedHashedKeyBytes) == 0 {
+			if !isValidAPIToken(token, expectedHashedKeyBytes) {
 				log.Printf("API auth failed: Invalid token hash mismatch")
 				handlers.HandleAPIError(w, http.StatusForbidden, "Authentication Failed")
 				return
@@ -79,12 +91,40 @@ func APIAuthMiddleware(expectedHashedKey string) func(http.Handler) http.Handler
 	}
 }
 
+func SessionOrAPIAuthMiddleware(expectedHashedKey string) func(http.Handler) http.Handler {
+	expectedHashedKeyBytes := decodeHashedAPIKey(expectedHashedKey)
+
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if IsAuthenticated(r) {
+				next.ServeHTTP(w, r)
+				return
+			}
+
+			authHeader := r.Header.Get("Authorization")
+			if strings.HasPrefix(authHeader, BearerTokenPrefix) {
+				token := strings.TrimPrefix(authHeader, BearerTokenPrefix)
+				if isValidAPIToken(token, expectedHashedKeyBytes) {
+					next.ServeHTTP(w, r)
+					return
+				}
+			}
+
+			http.Error(w, "403 Forbidden", http.StatusForbidden)
+		})
+	}
+}
+
 func CacheControlMiddleware(next http.Handler) http.Handler {
-	cacheControlValue := fmt.Sprintf("public, max-age=%d", config.CacheControl)
+	publicCacheControl := fmt.Sprintf("public, max-age=%d", config.CacheControl)
+	privateCacheControl := fmt.Sprintf("private, max-age=%d", config.CacheControl)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if (r.Method == http.MethodGet || r.Method == http.MethodHead) &&
-			(strings.HasPrefix(r.URL.Path, "/static/") || strings.HasPrefix(r.URL.Path, "/images/")) {
-			w.Header().Set("Cache-Control", cacheControlValue)
+		if r.Method == http.MethodGet || r.Method == http.MethodHead {
+			if strings.HasPrefix(r.URL.Path, "/static/") {
+				w.Header().Set("Cache-Control", publicCacheControl)
+			} else if strings.HasPrefix(r.URL.Path, "/images/") {
+				w.Header().Set("Cache-Control", privateCacheControl)
+			}
 		}
 		next.ServeHTTP(w, r)
 	})
