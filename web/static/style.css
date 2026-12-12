@@ -835,6 +835,79 @@ a.subject-outlink {
     color: var(--note-color)
 }
 
+.taxonomy-title {
+    position: relative;
+    display: inline-block
+}
+
+.taxonomy-rename-trigger {
+    position: absolute;
+    left: 100%;
+    bottom: 15%;
+    padding-left: 10px;
+    margin: 0;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.4;
+    letter-spacing: 0;
+    white-space: nowrap;
+    color: var(--note-color);
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s var(--transition-effect), color .2s var(--transition-effect)
+}
+
+.taxonomy-heading:hover .taxonomy-rename-trigger,
+#rename-toggle:checked~.taxonomy-heading .taxonomy-rename-trigger {
+    opacity: 1;
+    pointer-events: auto
+}
+
+.taxonomy-rename-trigger:hover {
+    color: var(--link-color)
+}
+
+.taxonomy-rename-form {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: -15px 0 20px
+}
+
+#rename-toggle:checked~.taxonomy-rename-form {
+    display: flex
+}
+
+.taxonomy-rename-form input[type="text"] {
+    width: 200px;
+    font-size: 14px
+}
+
+.taxonomy-rename-form button {
+    margin-top: 0
+}
+
+.taxonomy-rename-cancel {
+    font-size: 13px;
+    color: var(--sec-note-color);
+    margin: 0;
+    cursor: pointer
+}
+
+.taxonomy-rename-cancel:hover {
+    color: var(--link-color)
+}
+
+@media (hover: none) {
+    .taxonomy-rename-trigger {
+        opacity: .6;
+        pointer-events: auto
+    }
+}
+
 .edit-upload {
     font-size: 14px;
     margin-top: 20px

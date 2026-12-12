@@ -22,6 +22,43 @@ func handleTag(w http.ResponseWriter, r *http.Request) {
 	handleTaxonomy(w, r, "tag")
 }
 
+func handleRenameSeries(w http.ResponseWriter, r *http.Request) {
+	handleRenameTaxonomy(w, r, "series")
+}
+
+func handleRenameTag(w http.ResponseWriter, r *http.Request) {
+	handleRenameTaxonomy(w, r, "tag")
+}
+
+func handleRenameTaxonomy(w http.ResponseWriter, r *http.Request, kind string) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
+		return
+	}
+
+	if err := r.ParseForm(); err != nil {
+		handleError(w, fmt.Sprintf("failed to parse form: %v", err), kind, http.StatusBadRequest)
+		return
+	}
+
+	oldName := strings.TrimSpace(r.FormValue("old_name"))
+	rawNewName := r.FormValue("new_name")
+
+	newName, err := handlers.NormalizeTaxonomyRename(kind, rawNewName)
+	if err != nil {
+		handleError(w, err.Error(), kind, http.StatusBadRequest)
+		return
+	}
+
+	if _, err := handlers.RenameTaxonomy(kind, oldName, newName); err != nil {
+		handleError(w, fmt.Sprintf("failed to rename %s: %v", kind, err), kind, http.StatusInternalServerError)
+		return
+	}
+
+	target := helpers.WithBaseURL(fmt.Sprintf("/%s?name=%s", kind, url.QueryEscape(newName)))
+	http.Redirect(w, r, target, http.StatusSeeOther)
+}
+
 func handleTaxonomy(w http.ResponseWriter, r *http.Request, kind string) {
 	kindLabel := helpers.GetSubjectTypeName(kind)
 	name := strings.TrimSpace(r.URL.Query().Get("name"))

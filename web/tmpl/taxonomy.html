@@ -1,7 +1,23 @@
 {{ define "main" }}
 <main>
-    <div class="page-heading">
-        <h1>{{ .PageTitle }} ({{ .TotalCount }})</h1>
+    <div class="taxonomy-header">
+        <input type="checkbox" id="rename-toggle" hidden>
+        <div class="page-heading taxonomy-heading">
+            <h1 class="taxonomy-title">
+                {{ .PageTitle }} ({{ .TotalCount }})
+                {{ if ne .TotalCount 0 }}
+                <label for="rename-toggle" class="taxonomy-rename-trigger">重命名？</label>
+                {{ end }}
+            </h1>
+        </div>
+        {{ if ne .TotalCount 0 }}
+        <form action="{{ baseURL }}/{{ .Kind }}/rename" method="POST" class="taxonomy-rename-form">
+            <input type="hidden" name="old_name" value="{{ .Name }}">
+            <input type="text" name="new_name" value="{{ .Name }}" placeholder="输入新{{ .KindLabel }}名称" required autocomplete="off">
+            <button type="submit">确认重命名</button>
+            <label for="rename-toggle" class="taxonomy-rename-cancel">取消</label>
+        </form>
+        {{ end }}
     </div>
 
     <div class="page-toolbar">

@@ -71,7 +71,9 @@ func buildHandler() http.Handler {
 
 	protectedMux.HandleFunc("/search", handleSearch)
 	protectedMux.HandleFunc("/series", handleSeries)
+	protectedMux.HandleFunc("/series/rename", handleRenameSeries)
 	protectedMux.HandleFunc("/tag", handleTag)
+	protectedMux.HandleFunc("/tag/rename", handleRenameTag)
 
 	apiMux.HandleFunc("/api/v0/collection", handlers.HandleAPI)
 

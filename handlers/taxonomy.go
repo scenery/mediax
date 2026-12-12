@@ -1,6 +1,8 @@
 package handlers
 
 import (
+	"errors"
+	"fmt"
 	"regexp"
 	"sort"
 	"strings"
@@ -10,6 +12,7 @@ import (
 	"github.com/scenery/mediax/database"
 	"github.com/scenery/mediax/helpers"
 	"github.com/scenery/mediax/models"
+	"gorm.io/gorm"
 )
 
 const (
@@ -160,6 +163,112 @@ func GetSubjectsByTaxonomy(kind, name, subjectType string, sortBy int) ([]models
 	}
 
 	return filtered, typeCounts, nil
+}
+
+func NormalizeTaxonomyRename(kind, raw string) (string, error) {
+	name := strings.TrimSpace(raw)
+	if kind == "tag" {
+		name = strings.TrimSpace(strings.TrimLeft(name, "#"))
+	}
+	if name == "" {
+		return "", errors.New("new name cannot be empty")
+	}
+	if strings.ContainsAny(name, ";；") {
+		return "", errors.New("name cannot contain semicolon (;)")
+	}
+	if len(name) > 128 {
+		return "", errors.New("name is too long")
+	}
+	return name, nil
+}
+
+func RenameTaxonomy(kind, oldName, newName string) (int, error) {
+	oldName = strings.TrimSpace(oldName)
+	if oldName == "" {
+		return 0, errors.New("original name cannot be empty")
+	}
+	cleanNew, err := NormalizeTaxonomyRename(kind, newName)
+	if err != nil {
+		return 0, err
+	}
+	if oldName == cleanNew {
+		return 0, nil
+	}
+
+	type affectedRow struct {
+		UUID        string
+		SubjectType string
+		Tag         string
+	}
+
+	db := database.GetDB()
+	var affected []affectedRow
+
+	err = db.Transaction(func(tx *gorm.DB) error {
+		if kind == "series" {
+			if err := tx.Table("subject").
+				Select("uuid, subject_type").
+				Where("series = ?", oldName).
+				Find(&affected).Error; err != nil {
+				return err
+			}
+			if len(affected) == 0 {
+				return nil
+			}
+			return tx.Table("subject").
+				Where("series = ?", oldName).
+				Update("series", cleanNew).Error
+		}
+
+		if err := tx.Table("subject").
+			Select("uuid, subject_type, tag").
+			Where("tag != '' AND INSTR(';' || tag || ';', ';' || ? || ';') > 0", oldName).
+			Find(&affected).Error; err != nil {
+			return err
+		}
+		for _, row := range affected {
+			tags := helpers.SplitTaxonomy(row.Tag)
+			updated := make([]string, 0, len(tags))
+			seen := make(map[string]struct{}, len(tags))
+			for _, t := range tags {
+				if t == oldName {
+					t = cleanNew
+				}
+				if _, ok := seen[t]; ok {
+					continue
+				}
+				seen[t] = struct{}{}
+				updated = append(updated, t)
+			}
+			merged := strings.Join(updated, ";")
+			if merged != row.Tag {
+				if err := tx.Table("subject").
+					Where("uuid = ?", row.UUID).
+					Update("tag", merged).Error; err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return 0, err
+	}
+
+	if len(affected) > 0 {
+		typesToClear := make(map[string]struct{})
+		for _, row := range affected {
+			cache.DeleteCache(fmt.Sprintf("subject:%s", row.UUID))
+			typesToClear[row.SubjectType] = struct{}{}
+		}
+		for subjectType := range typesToClear {
+			cache.ClearPageCache(subjectType)
+		}
+		cache.ClearTaxonomyCache()
+		cache.ClearSearchCache()
+	}
+
+	return len(affected), nil
 }
 
 func BuildTaxonomyFields(subject models.Subject, extraTags ...string) (string, []string, models.TaxonomyField) {
