@@ -7,11 +7,9 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <title>Login</title>
     <meta name="author" content="ATP">
-    <style>
-        html,body{height:100%;margin:0;padding:0;box-sizing:border-box}body{user-select:none;display:flex;justify-content:center;align-items:flex-start;padding-top:20vh;margin:0;background:#f0f0fc}input{outline:none;border:none;color:#333;font-size:16px}button{padding:10px;background:#2d8cdc;color:#fff;border:none;border-radius:28px;font-size:16px;font-weight:600;cursor:pointer}button:hover{background:#1877f2}.login-box{background:#F0F8FF;padding:40px;display:flex;flex-direction:column;border-radius:30px;box-shadow:0 0 30px rgba(33,33,33,.1);gap:20px}.login-row{background:#fff;box-shadow:0 0 20px rgba(33,33,33,.05);padding:10px;display:flex;flex-direction:column;gap:5px;border-radius:20px;color:#333}.login-input{display:flex;align-items:center;gap:5px;padding:0 5px;color:#aaa}
-    </style>
+    <link rel="stylesheet" href="{{ baseURL }}/static/style.css?v={{ version }}">
 </head>
-<body>
+<body class="auth-page">
     <form class="login-box" action="{{ baseURL }}/login" method="POST">
         <div class="login-row">
             <div class="login-input">
