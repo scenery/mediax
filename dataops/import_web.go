@@ -11,18 +11,18 @@ import (
 	"github.com/scenery/mediax/models"
 )
 
-func FetchMediaInfo(subjectType, subjectID, apiTarget, externalURL string) (models.Subject, error) {
-	data, imageURL, err := FetchMediaMetadata(subjectType, subjectID, apiTarget)
+func FetchMediaInfo(subjectType, subjectID, apiTarget, externalURL string) (models.Subject, []string, error) {
+	data, imageURL, metaTags, err := FetchMediaMetadata(subjectType, subjectID, apiTarget)
 	if err != nil {
-		return data, err
+		return data, nil, err
 	}
 
 	PreDownloadImage(imageURL, externalURL)
 
-	return data, nil
+	return data, metaTags, nil
 }
 
-func FetchMediaMetadata(subjectType, subjectID, apiTarget string) (models.Subject, string, error) {
+func FetchMediaMetadata(subjectType, subjectID, apiTarget string) (models.Subject, string, []string, error) {
 	const doubanAPIHost = "frodo.douban.com"
 	const doubanAPIToken = "0ac44ae016490db2204ce0a042db2916"
 	const bangumiAPIHost = "api.bgm.tv"
@@ -30,6 +30,7 @@ func FetchMediaMetadata(subjectType, subjectID, apiTarget string) (models.Subjec
 	var headers map[string]string
 	var data models.Subject
 	var imageURL string
+	var metaTags []string
 	var err error
 	var requestURL string
 
@@ -53,7 +54,7 @@ func FetchMediaMetadata(subjectType, subjectID, apiTarget string) (models.Subjec
 		}
 		data, imageURL, err = getDoubanData(subjectType, requestURL, headers)
 		if err != nil {
-			return data, "", err
+			return data, "", nil, err
 		}
 	case "bangumi":
 		requestURL = fmt.Sprintf("https://%s/v0/subjects/%s", bangumiAPIHost, subjectID)
@@ -61,15 +62,15 @@ func FetchMediaMetadata(subjectType, subjectID, apiTarget string) (models.Subjec
 			"Accept":     "application/json",
 			"User-Agent": "Mozilla/5.0",
 		}
-		data, imageURL, err = getBangumiData(subjectType, requestURL, headers)
+		data, imageURL, metaTags, err = getBangumiData(subjectType, requestURL, headers)
 		if err != nil {
-			return data, "", err
+			return data, "", nil, err
 		}
 	default:
-		return data, "", fmt.Errorf("wrong subject type: %s", subjectType)
+		return data, "", nil, fmt.Errorf("wrong subject type: %s", subjectType)
 	}
 
-	return data, imageURL, nil
+	return data, imageURL, metaTags, nil
 }
 
 func getDoubanData(subjectType, requestURL string, headers map[string]string) (models.Subject, string, error) {
@@ -154,21 +155,21 @@ func getDoubanData(subjectType, requestURL string, headers map[string]string) (m
 	return subject, imageURL, err
 }
 
-func getBangumiData(subjectType, requestURL string, headers map[string]string) (models.Subject, string, error) {
+func getBangumiData(subjectType, requestURL string, headers map[string]string) (models.Subject, string, []string, error) {
 	subject := models.Subject{}
 	var imageURL string
 	var err error
 
 	jsonSubject, err := requestAPI(requestURL, headers)
 	if err != nil {
-		return subject, imageURL, err
+		return subject, imageURL, nil, err
 	}
 
 	var bangumiSubject models.BangumiSubjectDetail
 	err = json.Unmarshal(jsonSubject, &bangumiSubject)
 	if err != nil {
 		fmt.Println(err)
-		return subject, imageURL, err
+		return subject, imageURL, nil, err
 	}
 
 	var (
@@ -207,7 +208,16 @@ func getBangumiData(subjectType, requestURL string, headers map[string]string) (
 		ExternalURL: fmt.Sprintf("https://bgm.tv/subject/%d", bangumiSubject.ID),
 	}
 
-	return subject, imageURL, nil
+	candidateTags := make([]string, 0, len(bangumiSubject.MetaTags)+5)
+	candidateTags = append(candidateTags, bangumiSubject.MetaTags...)
+	for i, tag := range bangumiSubject.Tags {
+		if i >= 5 {
+			break
+		}
+		candidateTags = append(candidateTags, tag.Name)
+	}
+
+	return subject, imageURL, candidateTags, nil
 }
 
 func extractInfobox(infobox []models.Infobox, creatorKey, pressKey string) (string, string) {

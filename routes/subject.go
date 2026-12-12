@@ -156,6 +156,7 @@ func handleRefreshSubject(w http.ResponseWriter, r *http.Request, uuidStr string
 
 	refreshNotice := ""
 	refreshError := false
+	var metaTags []string
 
 	fetchType := subject.SubjectType
 	subjectID, apiTarget, err := processExternalURL(origExternalURL, fetchType)
@@ -169,12 +170,13 @@ func handleRefreshSubject(w http.ResponseWriter, r *http.Request, uuidStr string
 		refreshNotice = "外部链接不支持自动刷新，已保留原内容"
 		refreshError = true
 	} else {
-		fetched, _, fetchErr := dataops.FetchMediaMetadata(fetchType, subjectID, apiTarget)
+		fetched, _, fetchedMetaTags, fetchErr := dataops.FetchMediaMetadata(fetchType, subjectID, apiTarget)
 		if fetchErr != nil {
 			log.Printf("Failed to refresh metadata for %s (%s): %v", uuidStr, origExternalURL, fetchErr)
 			refreshNotice = "获取最新信息失败，已保留原内容"
 			refreshError = true
 		} else {
+			metaTags = fetchedMetaTags
 			if fetched.Title != "" {
 				subject.Title = fetched.Title
 			}
@@ -194,7 +196,7 @@ func handleRefreshSubject(w http.ResponseWriter, r *http.Request, uuidStr string
 		}
 	}
 
-	data := processManageHTML("编辑 "+subject.Title, 2, subject)
+	data := processManageHTML("编辑 "+subject.Title, 2, subject, metaTags...)
 	data.ImageURL = helpers.WithBaseURL(getImageURL(2, subject.HasImage, origSubjectType, subject.UUID, subject.ExternalURL))
 	data.SubmitURL = helpers.WithBaseURL(fmt.Sprintf("/%s/%s/edit", origSubjectType, subject.UUID))
 	data.CancelURL = helpers.WithBaseURL(fmt.Sprintf("/%s/%s", origSubjectType, subject.UUID))

@@ -162,10 +162,13 @@ func GetSubjectsByTaxonomy(kind, name, subjectType string, sortBy int) ([]models
 	return filtered, typeCounts, nil
 }
 
-func BuildTaxonomyFields(subject models.Subject) (string, []string, models.TaxonomyField) {
+func BuildTaxonomyFields(subject models.Subject, extraTags ...string) (string, []string, models.TaxonomyField) {
 	idx, err := getTaxonomyIndex()
 	if err != nil {
-		return strings.TrimSpace(subject.Series), nil, models.TaxonomyField{}
+		idx = &taxonomyIndex{
+			SeriesCounts: make(map[string]int),
+			TagCounts:    make(map[string]int),
+		}
 	}
 
 	recSeriesScores, recTagScores := recommendTaxonomy(idx, subject)
@@ -226,9 +229,23 @@ func BuildTaxonomyFields(subject models.Subject) (string, []string, models.Taxon
 		if i >= maxRecTags {
 			break
 		}
+		used[r.name] = true
 		tagField.Primary = append(tagField.Primary, models.TaxonomyOption{
 			Name:        r.name,
 			Count:       r.count,
+			Recommended: true,
+		})
+	}
+
+	for _, raw := range extraTags {
+		name := strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(raw), "#"))
+		if name == "" || used[name] {
+			continue
+		}
+		used[name] = true
+		tagField.Primary = append(tagField.Primary, models.TaxonomyOption{
+			Name:        name,
+			Count:       idx.TagCounts[name],
 			Recommended: true,
 		})
 	}

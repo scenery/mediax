@@ -183,7 +183,7 @@ func processCategoryHTML(subjects []models.SubjectSummary) []models.CategoryView
 	return processedSubjects
 }
 
-func processManageHTML(pageTitle string, manageType int, subject models.Subject) models.ManageView {
+func processManageHTML(pageTitle string, manageType int, subject models.Subject, extraTags ...string) models.ManageView {
 	imageURL := helpers.WithBaseURL(getImageURL(manageType, subject.HasImage, subject.SubjectType, subject.UUID, subject.ExternalURL))
 	labels := getSubjectLabel(subject.SubjectType, subject.Status)
 
@@ -214,7 +214,7 @@ func processManageHTML(pageTitle string, manageType int, subject models.Subject)
 	}
 
 	readOnlyExternal = (manageType == 4) || (subject.ExternalURL != "")
-	seriesValue, seriesAll, tagField := handlers.BuildTaxonomyFields(subject)
+	seriesValue, seriesAll, tagField := handlers.BuildTaxonomyFields(subject, extraTags...)
 
 	return models.ManageView{
 		Header:           helpers.GetHeader(subject.SubjectType),

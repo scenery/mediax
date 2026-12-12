@@ -115,13 +115,20 @@ type Infobox struct {
 	Value interface{} `json:"value"`
 }
 
+type BangumiTag struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+}
+
 type BangumiSubjectDetail struct {
-	ID      int          `json:"id"`
-	Type    int          `json:"type"`
-	Name    string       `json:"name"`
-	NameCN  string       `json:"name_cn"`
-	Summary string       `json:"summary"`
-	Date    string       `json:"date"`
-	Images  BangumiImage `json:"images"`
-	Infobox []Infobox    `json:"infobox"`
+	ID       int          `json:"id"`
+	Type     int          `json:"type"`
+	Name     string       `json:"name"`
+	NameCN   string       `json:"name_cn"`
+	Summary  string       `json:"summary"`
+	Date     string       `json:"date"`
+	Images   BangumiImage `json:"images"`
+	Infobox  []Infobox    `json:"infobox"`
+	Tags     []BangumiTag `json:"tags"`
+	MetaTags []string     `json:"meta_tags"`
 }

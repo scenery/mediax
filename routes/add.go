@@ -74,7 +74,7 @@ func autoAdd(w http.ResponseWriter, subjectType, externalURL string) error {
 		return err
 	}
 
-	subject, err := dataops.FetchMediaInfo(subjectType, subjectID, apiTarget, externalURL)
+	subject, metaTags, err := dataops.FetchMediaInfo(subjectType, subjectID, apiTarget, externalURL)
 	if err != nil {
 		return err
 	}
@@ -84,7 +84,7 @@ func autoAdd(w http.ResponseWriter, subjectType, externalURL string) error {
 	subject.Status = 1
 	subject.Rating = 0
 	subject.MarkDate = time.Now().Format("2006-01-02")
-	data := processManageHTML("添加"+helpers.GetSubjectTypeName(subjectType), 4, subject)
+	data := processManageHTML("添加"+helpers.GetSubjectTypeName(subjectType), 4, subject, metaTags...)
 	renderPage(w, "manage.html", data)
 	return nil
 }

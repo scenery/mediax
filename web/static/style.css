@@ -515,7 +515,7 @@ main {
 .subject-list-tags a {
     color: var(--sec-note-color);
     font-size: 13px;
-    margin-right: 5px
+    margin-right: 8px
 }
 
 .subject-list-tags a:hover {
@@ -627,13 +627,12 @@ a.subject-outlink {
 }
 
 .subject-series-link {
-    color: #fff;
-    border-bottom: 1px dashed rgba(255, 255, 255, .55)
+    color: #fff
 }
 
 .subject-series-link:hover {
     color: #fff;
-    border-bottom-color: #fff
+    text-decoration: underline
 }
 
 .subject-tags {
