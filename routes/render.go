@@ -357,6 +357,8 @@ func getExternalURLIcon(externalURL string) template.HTML {
 		return template.HTML(fmt.Sprintf(`<a class="subject-outlink link-douban" href="%s" target="_blank" rel="noopener noreferrer">豆瓣</a>`, safeURL))
 	case host == "bgm.tv" || strings.HasSuffix(host, ".bgm.tv") || host == "bangumi.tv" || strings.HasSuffix(host, ".bangumi.tv"):
 		return template.HTML(fmt.Sprintf(`<a class="subject-outlink link-bangumi" href="%s" target="_blank" rel="noopener noreferrer">Bangumi</a>`, safeURL))
+	case host == "themoviedb.org" || strings.HasSuffix(host, ".themoviedb.org"):
+		return template.HTML(fmt.Sprintf(`<a class="subject-outlink link-tmdb" href="%s" target="_blank" rel="noopener noreferrer">TMDB</a>`, safeURL))
 	default:
 		return template.HTML(fmt.Sprintf(`<a href="%s" target="_blank" rel="noopener noreferrer">%s</a>`, safeURL, safeURL))
 	}

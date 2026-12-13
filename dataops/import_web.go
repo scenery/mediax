@@ -2,13 +2,22 @@ package dataops
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
 
+	"github.com/scenery/mediax/config"
 	"github.com/scenery/mediax/models"
+)
+
+var (
+	TMDBAPIBaseURL   = "https://api.themoviedb.org"
+	TMDBImageBaseURL = "https://image.tmdb.org/t/p/w780"
 )
 
 func FetchMediaInfo(subjectType, subjectID, apiTarget, externalURL string) (models.Subject, []string, error) {
@@ -63,6 +72,11 @@ func FetchMediaMetadata(subjectType, subjectID, apiTarget string) (models.Subjec
 			"User-Agent": "Mozilla/5.0",
 		}
 		data, imageURL, metaTags, err = getBangumiData(subjectType, requestURL, headers)
+		if err != nil {
+			return data, "", nil, err
+		}
+	case "tmdb_movie", "tmdb_tv":
+		data, imageURL, metaTags, err = getTMDBData(subjectType, apiTarget, subjectID)
 		if err != nil {
 			return data, "", nil, err
 		}
@@ -242,6 +256,394 @@ func extractInfobox(infobox []models.Infobox, creatorKey, pressKey string) (stri
 		}
 	}
 	return creator, press
+}
+
+var tmdbCountryNames = map[string]string{
+	"CN": "中国大陆",
+	"HK": "中国香港",
+	"TW": "中国台湾",
+	"JP": "日本",
+	"KR": "韩国",
+	"US": "美国",
+	"GB": "英国",
+	"FR": "法国",
+	"DE": "德国",
+	"IT": "意大利",
+	"ES": "西班牙",
+	"CA": "加拿大",
+	"AU": "澳大利亚",
+	"NZ": "新西兰",
+	"IN": "印度",
+	"RU": "俄罗斯",
+	"SU": "苏联",
+	"SE": "瑞典",
+	"DK": "丹麦",
+	"NO": "挪威",
+	"FI": "芬兰",
+	"NL": "荷兰",
+	"BE": "比利时",
+	"CH": "瑞士",
+	"AT": "奥地利",
+	"PL": "波兰",
+	"CZ": "捷克",
+	"IE": "爱尔兰",
+	"PT": "葡萄牙",
+	"BR": "巴西",
+	"MX": "墨西哥",
+	"AR": "阿根廷",
+	"TH": "泰国",
+	"SG": "新加坡",
+	"MY": "马来西亚",
+	"VN": "越南",
+	"ID": "印度尼西亚",
+	"PH": "菲律宾",
+	"IR": "伊朗",
+	"TR": "土耳其",
+	"IL": "以色列",
+	"ZA": "南非",
+}
+
+func buildTMDBRequest(mediaType, subjectID, language string, withCredits bool, token string) (string, map[string]string) {
+	headers := map[string]string{
+		"Accept":     "application/json",
+		"User-Agent": "Mozilla/5.0",
+	}
+	params := url.Values{}
+	params.Set("language", language)
+	if withCredits {
+		params.Set("append_to_response", "credits")
+	}
+
+	// 兼容 TMDB v3 Read Access Token（JWT）与传统 API Key
+	if strings.Contains(token, ".") || len(token) > 40 {
+		headers["Authorization"] = "Bearer " + token
+	} else {
+		params.Set("api_key", token)
+	}
+
+	baseURL := strings.TrimRight(TMDBAPIBaseURL, "/")
+	reqURL := fmt.Sprintf("%s/3/%s/%s?%s", baseURL, mediaType, subjectID, params.Encode())
+	return reqURL, headers
+}
+
+func getTMDBData(subjectType, apiTarget, subjectID string) (models.Subject, string, []string, error) {
+	token := strings.TrimSpace(config.App.TMDBAPIKey)
+	if token == "" {
+		return models.Subject{}, "", nil, errors.New("tmdb_api_key is not configured in config.json")
+	}
+
+	mediaType := "movie"
+	if apiTarget == "tmdb_tv" {
+		mediaType = "tv"
+	}
+
+	reqURL, headers := buildTMDBRequest(mediaType, subjectID, "zh-CN", true, token)
+	jsonData, err := requestAPI(reqURL, headers)
+	if err != nil {
+		return models.Subject{}, "", nil, err
+	}
+
+	if mediaType == "movie" {
+		return parseTMDBMovieData(subjectType, subjectID, token, jsonData)
+	}
+	return parseTMDBTVData(subjectType, subjectID, token, jsonData)
+}
+
+func parseTMDBMovieData(subjectType, subjectID, token string, jsonData []byte) (models.Subject, string, []string, error) {
+	var movie models.TMDBMovieDetail
+	if err := json.Unmarshal(jsonData, &movie); err != nil {
+		return models.Subject{}, "", nil, err
+	}
+
+	title := strings.TrimSpace(movie.Title)
+	altTitle := strings.TrimSpace(movie.OriginalTitle)
+	summary := strings.TrimSpace(movie.Overview)
+	posterPath := strings.TrimSpace(movie.PosterPath)
+	genres := movie.Genres
+	series := ""
+	if movie.BelongsToCollection != nil {
+		series = cleanTMDBCollectionName(movie.BelongsToCollection.Name)
+	}
+
+	needFallback := title == "" || summary == "" || posterPath == "" || len(genres) == 0 ||
+		(movie.BelongsToCollection != nil && series == "")
+	if needFallback {
+		enURL, enHeaders := buildTMDBRequest("movie", subjectID, "en-US", false, token)
+		if enData, err := requestAPI(enURL, enHeaders); err == nil {
+			var enMovie models.TMDBMovieDetail
+			if err := json.Unmarshal(enData, &enMovie); err == nil {
+				if title == "" {
+					title = strings.TrimSpace(enMovie.Title)
+				}
+				if summary == "" {
+					summary = strings.TrimSpace(enMovie.Overview)
+				}
+				if posterPath == "" {
+					posterPath = strings.TrimSpace(enMovie.PosterPath)
+				}
+				if len(genres) == 0 && len(enMovie.Genres) > 0 {
+					genres = enMovie.Genres
+				}
+				if series == "" && enMovie.BelongsToCollection != nil {
+					series = cleanTMDBCollectionName(enMovie.BelongsToCollection.Name)
+				}
+			}
+		} else {
+			log.Printf("TMDB en-US fallback failed for movie/%s: %v", subjectID, err)
+		}
+	}
+
+	if title == "" {
+		title = altTitle
+		altTitle = ""
+	} else if altTitle == title {
+		altTitle = ""
+	}
+
+	creator := extractTMDBCrewNames(movie.Credits.Crew, []string{"Director"}, 5)
+	var press string
+	if subjectType == "anime" {
+		press = extractTMDBCompanyNames(movie.ProductionCompanies, 3)
+		if press == "" {
+			press = extractTMDBCountries(movie.ProductionCountries, nil)
+		}
+	} else {
+		press = extractTMDBCountries(movie.ProductionCountries, nil)
+	}
+
+	imageURL := ""
+	if posterPath != "" {
+		imageURL = strings.TrimRight(TMDBImageBaseURL, "/") + posterPath
+	}
+
+	tags := extractTMDBGenreNames(genres)
+	subject := models.Subject{
+		SubjectType: subjectType,
+		Title:       title,
+		AltTitle:    altTitle,
+		Series:      series,
+		Creator:     creator,
+		Press:       press,
+		Summary:     summary,
+		PubDate:     strings.TrimSpace(movie.ReleaseDate),
+		ExternalURL: fmt.Sprintf("https://www.themoviedb.org/movie/%s", subjectID),
+	}
+
+	return subject, imageURL, tags, nil
+}
+
+func parseTMDBTVData(subjectType, subjectID, token string, jsonData []byte) (models.Subject, string, []string, error) {
+	var tv models.TMDBTVDetail
+	if err := json.Unmarshal(jsonData, &tv); err != nil {
+		return models.Subject{}, "", nil, err
+	}
+
+	title := strings.TrimSpace(tv.Name)
+	altTitle := strings.TrimSpace(tv.OriginalName)
+	summary := strings.TrimSpace(tv.Overview)
+	posterPath := strings.TrimSpace(tv.PosterPath)
+	genres := tv.Genres
+
+	needFallback := title == "" || summary == "" || posterPath == "" || len(genres) == 0
+	if needFallback {
+		enURL, enHeaders := buildTMDBRequest("tv", subjectID, "en-US", false, token)
+		if enData, err := requestAPI(enURL, enHeaders); err == nil {
+			var enTV models.TMDBTVDetail
+			if err := json.Unmarshal(enData, &enTV); err == nil {
+				if title == "" {
+					title = strings.TrimSpace(enTV.Name)
+				}
+				if summary == "" {
+					summary = strings.TrimSpace(enTV.Overview)
+				}
+				if posterPath == "" {
+					posterPath = strings.TrimSpace(enTV.PosterPath)
+				}
+				if len(genres) == 0 && len(enTV.Genres) > 0 {
+					genres = enTV.Genres
+				}
+			}
+		} else {
+			log.Printf("TMDB en-US fallback failed for tv/%s: %v", subjectID, err)
+		}
+	}
+
+	if title == "" {
+		title = altTitle
+		altTitle = ""
+	} else if altTitle == title {
+		altTitle = ""
+	}
+
+	creator := extractTMDBPersonNames(tv.CreatedBy, 5)
+	if creator == "" {
+		creator = extractTMDBCrewNames(tv.Credits.Crew, []string{"Director", "Series Director"}, 5)
+	}
+
+	var press string
+	if subjectType == "anime" {
+		press = extractTMDBCompanyNames(tv.ProductionCompanies, 3)
+		if press == "" {
+			press = extractTMDBCountries(tv.ProductionCountries, tv.OriginCountry)
+		}
+	} else {
+		press = extractTMDBCountries(tv.ProductionCountries, tv.OriginCountry)
+	}
+
+	imageURL := ""
+	if posterPath != "" {
+		imageURL = strings.TrimRight(TMDBImageBaseURL, "/") + posterPath
+	}
+
+	tags := extractTMDBGenreNames(genres)
+	subject := models.Subject{
+		SubjectType: subjectType,
+		Title:       title,
+		AltTitle:    altTitle,
+		Creator:     creator,
+		Press:       press,
+		Summary:     summary,
+		PubDate:     strings.TrimSpace(tv.FirstAirDate),
+		ExternalURL: fmt.Sprintf("https://www.themoviedb.org/tv/%s", subjectID),
+	}
+
+	return subject, imageURL, tags, nil
+}
+
+func cleanTMDBCollectionName(raw string) string {
+	name := strings.TrimSpace(raw)
+	if name == "" {
+		return ""
+	}
+	for _, suffix := range []string{"（系列）", "(系列)", " 系列", "系列"} {
+		if strings.HasSuffix(name, suffix) {
+			trimmed := strings.TrimSpace(strings.TrimSuffix(name, suffix))
+			if trimmed != "" {
+				return trimmed
+			}
+		}
+	}
+	lower := strings.ToLower(name)
+	if strings.HasSuffix(lower, " collection") {
+		trimmed := strings.TrimSpace(name[:len(name)-len(" collection")])
+		if trimmed != "" {
+			return trimmed
+		}
+	}
+	return name
+}
+
+func extractTMDBPersonNames(people []models.TMDBPerson, limit int) string {
+	var names []string
+	seen := make(map[string]struct{})
+	for _, p := range people {
+		name := strings.TrimSpace(p.Name)
+		if name == "" {
+			continue
+		}
+		if _, ok := seen[name]; ok {
+			continue
+		}
+		seen[name] = struct{}{}
+		names = append(names, name)
+		if limit > 0 && len(names) >= limit {
+			break
+		}
+	}
+	return joinStringsWithSlash(names)
+}
+
+func extractTMDBCrewNames(crew []models.TMDBPerson, jobs []string, limit int) string {
+	allowed := make(map[string]struct{}, len(jobs))
+	for _, j := range jobs {
+		allowed[j] = struct{}{}
+	}
+	var names []string
+	seen := make(map[string]struct{})
+	for _, p := range crew {
+		if _, ok := allowed[p.Job]; !ok {
+			continue
+		}
+		name := strings.TrimSpace(p.Name)
+		if name == "" {
+			continue
+		}
+		if _, ok := seen[name]; ok {
+			continue
+		}
+		seen[name] = struct{}{}
+		names = append(names, name)
+		if limit > 0 && len(names) >= limit {
+			break
+		}
+	}
+	return joinStringsWithSlash(names)
+}
+
+func extractTMDBCompanyNames(companies []models.TMDBCompany, limit int) string {
+	var names []string
+	seen := make(map[string]struct{})
+	for _, c := range companies {
+		name := strings.TrimSpace(c.Name)
+		if name == "" {
+			continue
+		}
+		if _, ok := seen[name]; ok {
+			continue
+		}
+		seen[name] = struct{}{}
+		names = append(names, name)
+		if limit > 0 && len(names) >= limit {
+			break
+		}
+	}
+	return joinStringsWithSlash(names)
+}
+
+func extractTMDBCountries(countries []models.TMDBCountry, originCountries []string) string {
+	var names []string
+	seen := make(map[string]struct{})
+	addCountry := func(iso, fallback string) {
+		code := strings.ToUpper(strings.TrimSpace(iso))
+		label := tmdbCountryNames[code]
+		if label == "" {
+			label = strings.TrimSpace(fallback)
+		}
+		if label == "" {
+			label = code
+		}
+		if label == "" {
+			return
+		}
+		if _, ok := seen[label]; ok {
+			return
+		}
+		seen[label] = struct{}{}
+		names = append(names, label)
+	}
+
+	if len(countries) > 0 {
+		for _, c := range countries {
+			addCountry(c.ISO31661, c.Name)
+		}
+	} else {
+		for _, code := range originCountries {
+			addCountry(code, "")
+		}
+	}
+
+	return joinStringsWithSlash(names)
+}
+
+func extractTMDBGenreNames(genres []models.TMDBGenre) []string {
+	tags := make([]string, 0, len(genres))
+	for _, g := range genres {
+		name := strings.TrimSpace(g.Name)
+		if name != "" {
+			tags = append(tags, name)
+		}
+	}
+	return tags
 }
 
 func requestAPI(requestURL string, headers map[string]string) ([]byte, error) {

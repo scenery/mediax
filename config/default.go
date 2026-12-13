@@ -37,6 +37,7 @@ func init() {
 		},
 		Categories: defaultCategories,
 		ApiKey:     "",
+		TMDBAPIKey: "",
 	}
 }
 

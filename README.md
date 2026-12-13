@@ -8,7 +8,7 @@ mediaX 是一款使用 Go 语言开发的个人阅读/观影/看剧/追番/游�
 - 轻量，简单，无任何 JavaScript 代码
 - 数据库使用 SQLite + 纯 Go 实现的驱动 [glebarez/sqlite](https://github.com/glebarez/sqlite)，无 CGO 依赖
 - 支持从豆瓣或 Bangumi 导入已有历史记录
-- 支持新增条目时自动从豆瓣或 Bangumi 获取数据
+- 支持新增条目时自动从豆瓣、Bangumi 或 TMDB 获取数据
 - 支持导出内部记录为 JSON 数据
 
 [查看详细介绍](https://atpx.com/blog/go-mediax)
@@ -40,7 +40,8 @@ mediaX 从 [v0.6.0](https://github.com/scenery/mediax/releases/tag/v0.6.0) 版�
     "pagination": {
         "page_size": 10
     },
-    "api_key": ""
+    "api_key": "",
+    "tmdb_api_key": ""
 }
 ```
 
@@ -58,6 +59,7 @@ mediaX 从 [v0.6.0](https://github.com/scenery/mediax/releases/tag/v0.6.0) 版�
 - categories: 开启的分类模块，默认全部开启
 - page_size: 分页条目数量，限制 10 至 50 长度
 - api_key: 默认为空，不启用 API 功能
+- tmdb_api_key: 默认为空，填写 TMDB 的 API Read Access Token 或 API Key 后，新增/刷新电影、剧集、番剧时支持从 themoviedb.org 自动获取数据
 
 配置文件中用户名和密码不能为空，且密码使用 BCrypt 加密，可使用 `--bcrypt` 参数加密，例如：
 ```bash

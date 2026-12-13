@@ -132,3 +132,63 @@ type BangumiSubjectDetail struct {
 	Tags     []BangumiTag `json:"tags"`
 	MetaTags []string     `json:"meta_tags"`
 }
+
+// TMDB
+type TMDBGenre struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
+type TMDBCountry struct {
+	ISO31661 string `json:"iso_3166_1"`
+	Name     string `json:"name"`
+}
+
+type TMDBCompany struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
+type TMDBPerson struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+	Job  string `json:"job"`
+}
+
+type TMDBCredits struct {
+	Crew []TMDBPerson `json:"crew"`
+}
+
+type TMDBCollection struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
+type TMDBMovieDetail struct {
+	ID                  int             `json:"id"`
+	Title               string          `json:"title"`
+	OriginalTitle       string          `json:"original_title"`
+	Overview            string          `json:"overview"`
+	ReleaseDate         string          `json:"release_date"`
+	PosterPath          string          `json:"poster_path"`
+	Genres              []TMDBGenre     `json:"genres"`
+	ProductionCountries []TMDBCountry   `json:"production_countries"`
+	ProductionCompanies []TMDBCompany   `json:"production_companies"`
+	BelongsToCollection *TMDBCollection `json:"belongs_to_collection"`
+	Credits             TMDBCredits     `json:"credits"`
+}
+
+type TMDBTVDetail struct {
+	ID                  int           `json:"id"`
+	Name                string        `json:"name"`
+	OriginalName        string        `json:"original_name"`
+	Overview            string        `json:"overview"`
+	FirstAirDate        string        `json:"first_air_date"`
+	PosterPath          string        `json:"poster_path"`
+	Genres              []TMDBGenre   `json:"genres"`
+	OriginCountry       []string      `json:"origin_country"`
+	ProductionCountries []TMDBCountry `json:"production_countries"`
+	ProductionCompanies []TMDBCompany `json:"production_companies"`
+	CreatedBy           []TMDBPerson  `json:"created_by"`
+	Credits             TMDBCredits   `json:"credits"`
+}

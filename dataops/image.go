@@ -209,6 +209,11 @@ func PreDownloadImage(imageURL, externalURL string) {
 }
 
 func PreDownloadImageName(externalURL string) (string, error) {
+	tmdbPattern := regexp.MustCompile(`^https://(?:www\.)?themoviedb\.org/(movie|tv)/(\d+)(?:-[^/?#]*)?/?(?:\?.*)?$`)
+	if matches := tmdbPattern.FindStringSubmatch(externalURL); len(matches) == 3 {
+		return fmt.Sprintf("tmdb-%s-%s.jpg", matches[1], matches[2]), nil
+	}
+
 	var imageName string
 	pattern := regexp.MustCompile(`^https://(?:book|movie|www)?\.?(douban|bgm|bangumi)\.(?:com|tv)/(?:game|subject)/(\d+)/?$`)
 	matched := pattern.MatchString(externalURL)

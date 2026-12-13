@@ -640,6 +640,10 @@ a.subject-outlink {
     background-color: var(--anime-color)
 }
 
+.link-tmdb {
+    background-color: var(--movie-color)
+}
+
 .subject-series-link {
     color: #fff
 }

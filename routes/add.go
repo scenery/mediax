@@ -43,7 +43,7 @@ func handleAddMethod(w http.ResponseWriter, r *http.Request) error {
 	}
 
 	subjectType := r.FormValue("subject_type")
-	externalURL := strings.TrimSpace(r.FormValue("external_url"))
+	externalURL := normalizeExternalURL(r.FormValue("external_url"))
 
 	if externalURL == "" {
 		manualAdd(w, subjectType)
@@ -79,12 +79,17 @@ func autoAdd(w http.ResponseWriter, subjectType, externalURL string) error {
 		return err
 	}
 
+	suggestedSeries := strings.TrimSpace(subject.Series)
+	subject.Series = ""
 	subject.ExternalURL = externalURL
 	subject.SubjectType = subjectType
 	subject.Status = 1
 	subject.Rating = 0
 	subject.MarkDate = time.Now().Format("2006-01-02")
 	data := processManageHTML("添加"+helpers.GetSubjectTypeName(subjectType), 4, subject, metaTags...)
+	if data.SeriesValue == "" && suggestedSeries != "" {
+		data.SeriesValue = suggestedSeries
+	}
 	renderPage(w, "manage.html", data)
 	return nil
 }
@@ -104,7 +109,42 @@ func handleAddSubject(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, subjectURL, http.StatusSeeOther)
 }
 
+var tmdbURLPattern = regexp.MustCompile(`^https://(?:www\.)?themoviedb\.org/(movie|tv)/(\d+)(?:-[^/?#]*)?/?(?:\?.*)?$`)
+
+func normalizeExternalURL(raw string) string {
+	trimmed := strings.TrimSpace(raw)
+	if matches := tmdbURLPattern.FindStringSubmatch(trimmed); len(matches) == 3 {
+		return fmt.Sprintf("https://www.themoviedb.org/%s/%s", matches[1], matches[2])
+	}
+	return trimmed
+}
+
 func processExternalURL(externalURL string, subjectType string) (string, string, error) {
+	externalURL = normalizeExternalURL(externalURL)
+
+	if matches := tmdbURLPattern.FindStringSubmatch(externalURL); len(matches) == 3 {
+		mediaType, subjectID := matches[1], matches[2]
+		switch subjectType {
+		case "movie":
+			if mediaType != "movie" {
+				return "", "", errors.New("invalid TMDB URL for movie: expected https://www.themoviedb.org/movie/<id>")
+			}
+			return subjectID, "tmdb_movie", nil
+		case "tv":
+			if mediaType != "tv" {
+				return "", "", errors.New("invalid TMDB URL for tv: expected https://www.themoviedb.org/tv/<id>")
+			}
+			return subjectID, "tmdb_tv", nil
+		case "anime":
+			if mediaType == "movie" {
+				return subjectID, "tmdb_movie", nil
+			}
+			return subjectID, "tmdb_tv", nil
+		default:
+			return "", "", errors.New("TMDB is only supported for movie, tv, and anime")
+		}
+	}
+
 	var subjectID string
 	var apiTarget string
 

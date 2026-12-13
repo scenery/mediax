@@ -45,6 +45,7 @@ type AppConfig struct {
 	Pagination        PaginationConfig     `json:"pagination"`
 	Categories        []string             `json:"categories"`
 	ApiKey            string               `json:"api_key"`
+	TMDBAPIKey        string               `json:"tmdb_api_key"`
 }
 
 var App AppConfig
@@ -138,6 +139,8 @@ func LoadConfig(path string) error {
 			}
 		}
 	}
+
+	cfg.TMDBAPIKey = strings.TrimSpace(cfg.TMDBAPIKey)
 
 	App = cfg
 	return nil
