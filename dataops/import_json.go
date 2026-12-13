@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/scenery/mediax/config"
@@ -25,6 +26,11 @@ func ImportFromJSON(importType, filePath string, downloadImage bool) error {
 		}
 	case "douban":
 		err = importDoubanJSON(filePath, downloadImage)
+		if err != nil {
+			return err
+		}
+	case "mediax":
+		err = importMediaXJSON(filePath)
 		if err != nil {
 			return err
 		}
@@ -283,5 +289,151 @@ func importBangumiJSON(filePath string, downloadImage bool) error {
 			}
 		}
 	}
+	return nil
+}
+
+func importMediaXJSON(filePath string) error {
+	db := database.GetDB()
+
+	file, err := os.Open(filePath)
+	if err != nil {
+		return fmt.Errorf("failed to open file: %v", err)
+	}
+	defer file.Close()
+
+	jsonData, err := io.ReadAll(file)
+	if err != nil {
+		return fmt.Errorf("failed to read file: %v", err)
+	}
+
+	var exportData models.SubjectExport
+	if err := json.Unmarshal(jsonData, &exportData); err != nil {
+		return fmt.Errorf("failed to parse JSON: %v", err)
+	}
+
+	existingUUIDs := make(map[string]bool)
+	existingURLs := make(map[string]bool)
+	var existingSubjects []models.Subject
+	if err := db.Model(&models.Subject{}).Select("uuid, external_url").Find(&existingSubjects).Error; err == nil {
+		for _, s := range existingSubjects {
+			if s.UUID != "" {
+				existingUUIDs[s.UUID] = true
+			}
+			if s.ExternalURL != "" {
+				existingURLs[s.ExternalURL] = true
+			}
+		}
+	}
+
+	existingImages := make(map[string]bool)
+	if _, err := os.Stat(config.ImageDir); err == nil {
+		existingImages = getExistingImages(config.ImageDir)
+	}
+
+	validTypes := map[string]bool{
+		"book":  true,
+		"movie": true,
+		"tv":    true,
+		"anime": true,
+		"game":  true,
+	}
+
+	total := len(exportData.Subjects)
+	imported, skipped := 0, 0
+	now := helpers.GetTimestamp()
+
+	// ExportToJSON 按 id DESC 导出，此处逆序导入以保持原始添加顺序
+	for i := total - 1; i >= 0; i-- {
+		item := exportData.Subjects[i]
+		displayIdx := total - i
+
+		subjectType := strings.TrimSpace(item.SubjectType)
+		if !validTypes[subjectType] {
+			fmt.Printf("[%d/%d] Invalid subject_type <%s>, skipping...\n", displayIdx, total, subjectType)
+			skipped++
+			continue
+		}
+
+		title := strings.TrimSpace(item.Title)
+		if title == "" {
+			fmt.Printf("[%d/%d] Empty title, skipping...\n", displayIdx, total)
+			skipped++
+			continue
+		}
+
+		uuidStr := strings.TrimSpace(item.UUID)
+		if uuidStr == "" {
+			uuidStr = helpers.GenerateUUID()
+		}
+		externalURL := strings.TrimSpace(item.ExternalURL)
+
+		if existingUUIDs[uuidStr] || (externalURL != "" && existingURLs[externalURL]) {
+			fmt.Printf("[%d/%d] Subject <%s> (%s) already exists, skipping...\n", displayIdx, total, title, uuidStr)
+			skipped++
+			continue
+		}
+
+		status := item.Status
+		if status < 1 || status > 5 {
+			status = 1
+		}
+		rating := item.Rating
+		if rating < 0 || rating > 10 {
+			rating = 0
+		}
+
+		createdAt, err := strconv.ParseInt(strings.TrimSpace(item.CreatedAt), 10, 64)
+		if err != nil || createdAt <= 0 {
+			createdAt = now
+		}
+
+		hasImage := 0
+		relativeImagePath := filepath.Join(subjectType, fmt.Sprintf("%s.jpg", uuidStr))
+		if existingImages[relativeImagePath] {
+			hasImage = 1
+		}
+
+		subject := models.Subject{
+			UUID:        uuidStr,
+			SubjectType: subjectType,
+			Title:       title,
+			AltTitle:    strings.TrimSpace(item.AltTitle),
+			Series:      strings.TrimSpace(item.Series),
+			Tag:         helpers.MergeTaxonomyValues(nil, item.Tag, true),
+			PubDate:     strings.TrimSpace(item.PubDate),
+			Creator:     strings.TrimSpace(item.Creator),
+			Press:       strings.TrimSpace(item.Press),
+			Status:      status,
+			Rating:      rating,
+			HasImage:    hasImage,
+			ExternalURL: externalURL,
+			Summary:     item.Summary,
+			Comment:     item.Comment,
+			MarkDate:    strings.TrimSpace(item.MarkDate),
+			CreatedAt:   createdAt,
+			UpdatedAt:   now,
+		}
+
+		if err := db.Create(&subject).Error; err != nil {
+			fmt.Printf("[%d/%d] Failed to insert subject <%s>: %v\n", displayIdx, total, title, err)
+			skipped++
+			continue
+		}
+
+		existingUUIDs[uuidStr] = true
+		if externalURL != "" {
+			existingURLs[externalURL] = true
+		}
+		if hasImage == 1 {
+			if err := GenerateThumbnail(subjectType, uuidStr, false); err != nil {
+				fmt.Printf("Failed to generate thumbnail for %s: %v\n", uuidStr, err)
+			}
+		}
+
+		imported++
+		fmt.Printf("[%d/%d] Subject <%s> imported successfully\n", displayIdx, total, title)
+	}
+
+	fmt.Printf("MediaX import summary: %d imported, %d skipped\n", imported, skipped)
 	return nil
 }

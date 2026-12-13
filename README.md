@@ -82,12 +82,14 @@ mediaX 支持导入豆瓣（图书/电影/剧集）或 [Bangumi 番组计划](ht
 
 ```bash
 # Linux / macOS
-./mediax --import <douban|bangumi> --file <file.json> [--download-image]
+./mediax --import <douban|bangumi|mediax> --file <file.json> [--download-image]
 # Windows
-mediax.exe --import <douban|bangumi> --file <file.json> [--download-image]
+mediax.exe --import <douban|bangumi|mediax> --file <file.json> [--download-image]
 
 # e.g. 导入豆瓣数据
 # ./mediax --import douban --file tofu[xxxxxx].json --download-image
+# e.g. 导入 mediaX 导出的备份数据（自动按 UUID 去重，并关联 images/ 中已有封面）
+# ./mediax --import mediax --file mediaX_all_20260101.json
 ```
 
 最后的 `--download-image` 为可选参数，如果加上则导入的时候会尝试下载封面图片，如果数据量大的话会比较耗时（为了避免 IP 被 ban 下载间隔为 1s），请耐心等待。

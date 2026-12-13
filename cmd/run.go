@@ -28,7 +28,7 @@ func Execute() {
 	versionFlag := flag.Bool("version", false, "显示 mediaX 版本信息")
 	bcryptFlag := flag.String("bcrypt", "", "生成 bcrypt 加密后的密码")
 	apiKey := flag.Bool("api-key", false, "生成一个新的 API Key 及其哈希值")
-	importType := flag.String("import", "", "导入数据来源: bangumi 或 douban")
+	importType := flag.String("import", "", "导入数据来源: bangumi, douban 或 mediax")
 	filePath := flag.String("file", "", "导入文件的相对路径")
 	downloadImage := flag.Bool("download-image", false, "可选，导入数据时是否下载图片")
 	exportType := flag.String("export", "", "导出数据: all, book, movie, tv, anime, game")
