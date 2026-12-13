@@ -13,10 +13,11 @@ import (
 )
 
 type ServerConfig struct {
-	Address  string `json:"address"`
-	Port     int    `json:"port"`
-	UseHTTPS bool   `json:"use_https"`
-	BaseURL  string `json:"base_url"`
+	Address    string `json:"address"`
+	Port       int    `json:"port"`
+	UseHTTPS   bool   `json:"use_https"`
+	BaseURL    string `json:"base_url"`
+	TrustProxy bool   `json:"trust_proxy"`
 }
 
 type User struct {

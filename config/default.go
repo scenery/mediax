@@ -21,10 +21,11 @@ var defaultCategories = []string{"book", "movie", "tv", "anime", "game"}
 func init() {
 	DefaultConfig = AppConfig{
 		Server: ServerConfig{
-			Address:  "0.0.0.0",
-			Port:     8080,
-			UseHTTPS: false,
-			BaseURL:  "",
+			Address:    "0.0.0.0",
+			Port:       8080,
+			UseHTTPS:   false,
+			BaseURL:    "",
+			TrustProxy: false,
 		},
 		SessionTimeout: 7 * 24 * time.Hour,
 		LoginRateLimit: LoginRateLimitConfig{
