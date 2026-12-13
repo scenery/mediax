@@ -10,6 +10,7 @@ import (
 	_ "image/png"
 	"io"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -352,14 +353,25 @@ func GenerateThumbnail(subjectType, uuid string, force bool) error {
 		return fmt.Errorf("decoding image %s: %w", originalPath, err)
 	}
 
+	originalWidth := img.Bounds().Dx()
 	originalHeight := img.Bounds().Dy()
 	var targetImg image.Image
 
-	if originalHeight > config.ThumbnailHeight {
-		originalWidth := img.Bounds().Dx()
-		newWidth := int(float64(originalWidth) * (float64(config.ThumbnailHeight) / float64(originalHeight)))
+	if originalWidth > config.ThumbnailWidth && originalHeight > config.ThumbnailHeight {
+		scaleW := float64(config.ThumbnailWidth) / float64(originalWidth)
+		scaleH := float64(config.ThumbnailHeight) / float64(originalHeight)
+		scale := math.Max(scaleW, scaleH)
 
-		dst := image.NewRGBA(image.Rect(0, 0, newWidth, config.ThumbnailHeight))
+		newWidth := int(math.Round(float64(originalWidth) * scale))
+		newHeight := int(math.Round(float64(originalHeight) * scale))
+		if newWidth < 1 {
+			newWidth = 1
+		}
+		if newHeight < 1 {
+			newHeight = 1
+		}
+
+		dst := image.NewRGBA(image.Rect(0, 0, newWidth, newHeight))
 		draw.CatmullRom.Scale(dst, dst.Bounds(), img, img.Bounds(), draw.Src, nil)
 		targetImg = dst
 	} else {

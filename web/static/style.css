@@ -457,7 +457,7 @@ main {
 }
 
 .subject-list li {
-    min-height: 176px;
+    min-height: 181px;
     border-bottom: 1px solid var(--border-color);
     padding: 15px 0;
     overflow: hidden
@@ -470,7 +470,7 @@ main {
 .subject-list-cover {
     float: left;
     width: 100px;
-    height: 145px;
+    height: 150px;
     margin-right: 15px;
     border-radius: var(--border-radius-small);
     box-shadow: var(--box-shadow-normal);
