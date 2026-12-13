@@ -12,6 +12,7 @@ import (
 	"github.com/scenery/mediax/config"
 	"github.com/scenery/mediax/handlers"
 	"github.com/scenery/mediax/helpers"
+	"github.com/scenery/mediax/version"
 )
 
 func SecurityHeadersMiddleware(next http.Handler) http.Handler {
@@ -116,12 +117,15 @@ func SessionOrAPIAuthMiddleware(expectedHashedKey string) func(http.Handler) htt
 }
 
 func CacheControlMiddleware(next http.Handler) http.Handler {
-	publicCacheControl := fmt.Sprintf("public, max-age=%d", config.CacheControl)
+	staticCacheControl := fmt.Sprintf("public, max-age=%d", config.CacheControl)
+	if version.Version == "dev" {
+		staticCacheControl = "no-cache"
+	}
 	privateCacheControl := fmt.Sprintf("private, max-age=%d", config.CacheControl)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet || r.Method == http.MethodHead {
 			if strings.HasPrefix(r.URL.Path, "/static/") {
-				w.Header().Set("Cache-Control", publicCacheControl)
+				w.Header().Set("Cache-Control", staticCacheControl)
 			} else if strings.HasPrefix(r.URL.Path, "/images/") {
 				w.Header().Set("Cache-Control", privateCacheControl)
 			}
