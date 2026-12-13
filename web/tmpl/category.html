@@ -23,6 +23,8 @@
                     <option value="2"{{ if eq .SortBy 2 }} selected{{ end }}>最近标记</option>
                     <option value="3"{{ if eq .SortBy 3 }} selected{{ end }}>最早添加</option>
                     <option value="4"{{ if eq .SortBy 4 }} selected{{ end }}>最早标记</option>
+                    <option value="5"{{ if eq .SortBy 5 }} selected{{ end }}>最高评分</option>
+                    <option value="6"{{ if eq .SortBy 6 }} selected{{ end }}>最低评分</option>
                 </select>
                 <input type="hidden" name="page"  value="{{ .CurrentPage }}">
                 <input type="hidden" name="status" value="{{ .Status }}">

@@ -144,6 +144,10 @@ func GetSubjectsByTaxonomy(kind, name, subjectType string, sortBy int) ([]models
 		query = query.Order("id ASC")
 	case 4:
 		query = query.Order("mark_date ASC")
+	case 5:
+		query = query.Order("rating DESC, mark_date DESC, id DESC")
+	case 6:
+		query = query.Order("CASE WHEN rating = 0 THEN 1 ELSE 0 END ASC, rating ASC, mark_date DESC, id DESC")
 	default:
 		query = query.Order("id DESC")
 	}

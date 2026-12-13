@@ -28,9 +28,9 @@ func handleCategory(w http.ResponseWriter, r *http.Request) {
 		status = 0
 	}
 
-	// sortBy - 1: 最近添加, 2: 最近标记, 3: 最早添加, 4: 最早标记
+	// sortBy - 1: 最近添加, 2: 最近标记, 3: 最早添加, 4: 最早标记, 5: 最高评分, 6: 最低评分
 	sortBy, err := helpers.StringToInt(r.URL.Query().Get("sort_by"))
-	if err != nil || sortBy < 1 || sortBy > 4 {
+	if err != nil || sortBy < 1 || sortBy > 6 {
 		sortBy = 1
 	}
 

@@ -98,7 +98,7 @@ func handleTaxonomy(w http.ResponseWriter, r *http.Request, kind string) {
 	}
 
 	sortBy, err := helpers.StringToInt(r.URL.Query().Get("sort_by"))
-	if err != nil || sortBy < 1 || sortBy > 4 {
+	if err != nil || sortBy < 1 || sortBy > 6 {
 		sortBy = 1
 	}
 
