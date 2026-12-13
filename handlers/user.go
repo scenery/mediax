@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/scenery/mediax/cache"
 	"github.com/scenery/mediax/config"
 	"github.com/scenery/mediax/database"
 	"github.com/scenery/mediax/helpers"
@@ -26,21 +27,36 @@ type userSubjectRow struct {
 	MarkDate    string
 }
 
-func GetUserDashboard(selectedYear string) (models.UserView, error) {
-	db := database.GetDB()
-	var rows []userSubjectRow
-	err := db.Table("subject").
-		Select("uuid, subject_type, title, series, tag, status, rating, has_image, mark_date").
-		Order("mark_date DESC, id DESC").
-		Find(&rows).Error
-	if err != nil {
-		return models.UserView{}, err
+func getUserRowsByCategory(subjectType string) ([]userSubjectRow, error) {
+	cacheKey := fmt.Sprintf("user_rows:%s", subjectType)
+	if cached, found := cache.GetCache(cacheKey); found {
+		return cached.([]userSubjectRow), nil
 	}
 
+	db := database.GetDB()
+	var catRows []userSubjectRow
+	err := db.Table("subject").
+		Select("uuid, subject_type, title, series, tag, status, rating, has_image, mark_date").
+		Where("subject_type = ?", subjectType).
+		Order("mark_date DESC, id DESC").
+		Find(&catRows).Error
+	if err != nil {
+		return nil, err
+	}
+
+	cache.SetCache(cacheKey, catRows)
+	return catRows, nil
+}
+
+func GetUserDashboard(selectedYear string) (models.UserView, error) {
 	enabledCats := helpers.GetCategories()
-	enabledSet := make(map[string]bool, len(enabledCats))
-	for _, c := range enabledCats {
-		enabledSet[c] = true
+	var rows []userSubjectRow
+	for _, cat := range enabledCats {
+		catRows, err := getUserRowsByCategory(cat)
+		if err != nil {
+			return models.UserView{}, err
+		}
+		rows = append(rows, catRows...)
 	}
 
 	// 1. 收集年份列表 & 进行中条目
@@ -49,10 +65,6 @@ func GetUserDashboard(selectedYear string) (models.UserView, error) {
 	var sinceYear string
 
 	for _, r := range rows {
-		if !enabledSet[r.SubjectType] {
-			continue
-		}
-
 		year := extractYear(r.MarkDate)
 		if year != "" && r.Status == 3 {
 			yearSet[year] = true
@@ -118,9 +130,6 @@ func GetUserDashboard(selectedYear string) (models.UserView, error) {
 	var topCandidates []userSubjectRow
 
 	for _, r := range rows {
-		if !enabledSet[r.SubjectType] {
-			continue
-		}
 		allTotalCount++
 
 		if r.Status != 3 {

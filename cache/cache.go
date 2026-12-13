@@ -17,6 +17,7 @@ import (
 // 条目缓存: subject:{uuid}
 // 搜索缓存: search:{query_hash}
 // 系列与标签索引缓存: taxonomy:index
+// 个人统计缓存: user_rows:{subject_type}
 type CacheItem struct {
 	Value      interface{}
 	Expiration time.Time
@@ -93,7 +94,13 @@ func ClearCommonCache(subjectType string) {
 	deleteLocked(fmt.Sprintf("home:%s", subjectType))
 	deleteLocked(fmt.Sprintf("home_summary:%s", subjectType))
 	deleteLocked(fmt.Sprintf("count:%s", subjectType))
+	deleteLocked(fmt.Sprintf("user_rows:%s", subjectType))
 	mu.Unlock()
+}
+
+// 清理个人统计单分类缓存
+func ClearUserRowsCache(subjectType string) {
+	DeleteCache(fmt.Sprintf("user_rows:%s", subjectType))
 }
 
 // 清理新增/更新/删除操作时该分类首页缓存

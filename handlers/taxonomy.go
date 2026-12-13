@@ -263,6 +263,7 @@ func RenameTaxonomy(kind, oldName, newName string) (int, error) {
 		}
 		for subjectType := range typesToClear {
 			cache.ClearPageCache(subjectType)
+			cache.ClearUserRowsCache(subjectType)
 		}
 		cache.ClearTaxonomyCache()
 		cache.ClearSearchCache()
