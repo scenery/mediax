@@ -1,6 +1,7 @@
 package dataops
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"image"
@@ -33,7 +34,7 @@ func SaveRemoteImage(imageURL, imageFilePath string, interval bool) error {
 		return fmt.Errorf("failed to create request for URL %s: %v", imageURL, err)
 	}
 	req.Header.Set("User-Agent", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:140.0) Gecko/20100101 Firefox/140.0")
-	req.Header.Set("Accept", "image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8,*/*;q=0.5")
+	req.Header.Set("Accept", "image/jpeg,image/png,image/webp,image/gif,*/*;q=0.8")
 	req.Header.Set("Accept-Language", "zh,en-US;q=0.7,en;q=0.3")
 	req.Header.Set("Connection", "keep-alive")
 
@@ -57,25 +58,42 @@ func SaveRemoteImage(imageURL, imageFilePath string, interval bool) error {
 		return fmt.Errorf("failed to download image from URL %s, unexpected content-type: %s", imageURL, contentType)
 	}
 
-	file, err := os.Create(imageFilePath)
+	rawData, err := io.ReadAll(io.LimitReader(resp.Body, config.MaxUploadSize+1))
 	if err != nil {
-		io.Copy(io.Discard, resp.Body)
-		return fmt.Errorf("failed to create file for image %s: %v", imageURL, err)
+		return fmt.Errorf("failed to read image from URL %s: %v", imageURL, err)
+	}
+	if len(rawData) == 0 {
+		return fmt.Errorf("failed to download image from URL %s: empty response body", imageURL)
+	}
+	if len(rawData) > config.MaxUploadSize {
+		return fmt.Errorf("failed to download image from URL %s: exceeds size limit", imageURL)
 	}
 
-	written, err := io.Copy(file, resp.Body)
-	closeErr := file.Close()
-	if err != nil {
-		os.Remove(imageFilePath)
-		return fmt.Errorf("failed to save image from URL %s: %v", imageURL, err)
-	}
-	if closeErr != nil {
-		os.Remove(imageFilePath)
-		return fmt.Errorf("failed to close image file %s: %v", imageFilePath, closeErr)
-	}
-	if written == 0 {
-		os.Remove(imageFilePath)
-		return fmt.Errorf("failed to download image from URL %s: empty response body", imageURL)
+	detectedType := http.DetectContentType(rawData)
+	if detectedType == "image/jpeg" {
+		if err := os.WriteFile(imageFilePath, rawData, 0644); err != nil {
+			os.Remove(imageFilePath)
+			return fmt.Errorf("failed to save image from URL %s: %v", imageURL, err)
+		}
+	} else {
+		img, _, err := image.Decode(bytes.NewReader(rawData))
+		if err != nil {
+			return fmt.Errorf("failed to decode remote image from URL %s (%s): %v", imageURL, detectedType, err)
+		}
+		file, err := os.Create(imageFilePath)
+		if err != nil {
+			return fmt.Errorf("failed to create file for image %s: %v", imageURL, err)
+		}
+		encodeErr := jpeg.Encode(file, img, &jpeg.Options{Quality: 90})
+		closeErr := file.Close()
+		if encodeErr != nil {
+			os.Remove(imageFilePath)
+			return fmt.Errorf("failed to encode image from URL %s to JPEG: %v", imageURL, encodeErr)
+		}
+		if closeErr != nil {
+			os.Remove(imageFilePath)
+			return fmt.Errorf("failed to close image file %s: %v", imageFilePath, closeErr)
+		}
 	}
 
 	if interval {
