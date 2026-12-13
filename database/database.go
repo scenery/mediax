@@ -35,16 +35,21 @@ func InitDB() {
 	)
 
 	dbPath := "mediax.db"
+	dsn := dbPath + "?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=synchronous(NORMAL)"
 
-	_, err = os.Stat(dbPath)
-
-	db, err = gorm.Open(sqlite.Open(dbPath), &gorm.Config{
+	db, err = gorm.Open(sqlite.Open(dsn), &gorm.Config{
 		TranslateError: true,
 		Logger:         dbLogger,
 	})
 	if err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
+
+	sqlDB, err := db.DB()
+	if err != nil {
+		log.Fatalf("Failed to get underlying sql.DB: %v", err)
+	}
+	sqlDB.SetMaxOpenConns(1)
 
 	migrateDB(db)
 }

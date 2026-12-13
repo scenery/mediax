@@ -5,6 +5,9 @@ images
 
 mediax
 mediax.db
+mediax.db-shm
+mediax.db-wal
+mediax.db-journal
 mediax.exe
 
 *.json
