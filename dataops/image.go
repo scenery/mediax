@@ -257,6 +257,51 @@ func MovePreDownloadedImage(subjectType, externalURL, uuidStr string) {
 	}
 }
 
+func RemovePreDownloadedImage(externalURL string) {
+	imageName, err := PreDownloadImageName(externalURL)
+	if err != nil {
+		return
+	}
+	tempPath := filepath.Join(config.ImageDir, "temp", imageName)
+	if err := os.Remove(tempPath); err != nil && !os.IsNotExist(err) {
+		log.Printf("Warning: failed to remove temp image %s: %v", tempPath, err)
+	}
+}
+
+func CleanTempImages(maxAge time.Duration) {
+	tempDir := filepath.Join(config.ImageDir, "temp")
+	entries, err := os.ReadDir(tempDir)
+	if err != nil {
+		if !os.IsNotExist(err) {
+			log.Printf("Warning: failed to read temp image dir %s: %v", tempDir, err)
+		}
+		return
+	}
+
+	cutoff := time.Now().Add(-maxAge)
+	removed := 0
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		info, err := entry.Info()
+		if err != nil {
+			continue
+		}
+		if info.ModTime().Before(cutoff) {
+			path := filepath.Join(tempDir, entry.Name())
+			if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+				log.Printf("Warning: failed to remove stale temp image %s: %v", path, err)
+				continue
+			}
+			removed++
+		}
+	}
+	if removed > 0 {
+		log.Printf("Cleaned up %d stale temporary cover image(s).", removed)
+	}
+}
+
 func GenerateThumbnail(subjectType, uuid string, force bool) error {
 	originalFileName := uuid + ".jpg"
 	originalPath := filepath.Join(config.ImageDir, subjectType, originalFileName)

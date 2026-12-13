@@ -95,8 +95,12 @@ func ManageSubject(w http.ResponseWriter, r *http.Request, uuidStr string) (stri
 		err = updateSubject(uuidStr, data, hasImage)
 	case 3, 4:
 		err = addSubject(uuidStr, data, hasImage)
-		if err == nil && manageType == 4 && hasImage == 1 && !uploadedImage {
-			dataops.MovePreDownloadedImage(subjectType, externalURL, uuidStr)
+		if err == nil && manageType == 4 {
+			if uploadedImage {
+				dataops.RemovePreDownloadedImage(externalURL)
+			} else if hasImage == 1 {
+				dataops.MovePreDownloadedImage(subjectType, externalURL, uuidStr)
+			}
 		}
 	}
 	if err != nil {

@@ -187,6 +187,7 @@ func Execute() {
 
 func startServer(port int) {
 	database.InitDB()
+	dataops.CleanTempImages(24 * time.Hour)
 	routes.Init()
 
 	address := fmt.Sprintf("%s:%d", config.App.Server.Address, port)
