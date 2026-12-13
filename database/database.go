@@ -21,6 +21,20 @@ func GetDB() *gorm.DB {
 	return db
 }
 
+func CloseDB() error {
+	if db == nil {
+		return nil
+	}
+	if err := db.Exec("PRAGMA wal_checkpoint(TRUNCATE);").Error; err != nil {
+		log.Printf("Warning: failed to checkpoint sqlite WAL: %v", err)
+	}
+	sqlDB, err := db.DB()
+	if err != nil {
+		return err
+	}
+	return sqlDB.Close()
+}
+
 func InitDB() {
 	var err error
 	dbLogger := logger.New(

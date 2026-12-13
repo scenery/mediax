@@ -1,13 +1,17 @@
 package cmd
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
+	"errors"
 	"flag"
 	"fmt"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/scenery/mediax/config"
@@ -141,8 +145,9 @@ func Execute() {
 		}
 
 		database.InitDB()
+		defer database.CloseDB()
 		dataops.GenerateThumbnailFlag()
-		os.Exit(0)
+		return
 	}
 
 	if *importType != "" {
@@ -152,9 +157,11 @@ func Execute() {
 			os.Exit(1)
 		}
 		database.InitDB()
+		defer database.CloseDB()
 		err := dataops.ImportFromJSON(*importType, *filePath, *downloadImage)
 		if err != nil {
 			fmt.Println("Error during import:", err)
+			database.CloseDB()
 			os.Exit(1)
 		}
 		return
@@ -167,9 +174,11 @@ func Execute() {
 
 	if *exportType != "" {
 		database.InitDB()
+		defer database.CloseDB()
 		err := dataops.ExportToJSON(*exportType, *limit)
 		if err != nil {
 			fmt.Println("Error during export:", err)
+			database.CloseDB()
 			os.Exit(1)
 		}
 		return
@@ -197,8 +206,31 @@ func startServer(port int) {
 		WriteTimeout:      60 * time.Second,
 		IdleTimeout:       120 * time.Second,
 	}
-	err := server.ListenAndServe()
-	if err != nil {
-		log.Fatalf("mediaX failed to start: %v", err)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	errCh := make(chan error, 1)
+	go func() {
+		errCh <- server.ListenAndServe()
+	}()
+
+	select {
+	case err := <-errCh:
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
+			_ = database.CloseDB()
+			log.Fatalf("mediaX failed to start: %v", err)
+		}
+	case <-ctx.Done():
+		log.Println("Shutting down mediaX...")
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			log.Printf("Warning: HTTP server graceful shutdown failed: %v", err)
+		}
+		if err := database.CloseDB(); err != nil {
+			log.Printf("Warning: failed to close database cleanly: %v", err)
+		}
+		log.Println("mediaX stopped.")
 	}
 }
