@@ -2001,11 +2001,11 @@ a.subject-outlink {
     object-fit: cover;
     display: block;
     will-change: transform;
-    transition: transform 400ms cubic-bezier(.4, 0, .25, 1)
+    transition: transform 250ms cubic-bezier(.4, 0, .25, 1)
 }
 
 .top-poster-card:hover .top-poster-cover img {
-    transform: scale(1.03) rotate(.02deg)
+    transform: scale(1.02) rotate(.02deg)
 }
 
 .top-poster-score {
