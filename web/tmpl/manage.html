@@ -1,6 +1,6 @@
 {{ define "main" }}
 <main>
-    <h2>{{ .PageTitle }}</h2>
+    <h2 class="page-heading">{{ .PageTitle }}</h2>
     {{ if .RefreshNotice }}
     <p class="refresh-notice{{ if .RefreshError }} refresh-notice-error{{ end }}">{{ .RefreshNotice }}</p>
     {{ end }}
@@ -71,7 +71,7 @@
                             <label for="rating">我的评分:</label>
                             <select id="rating" name="rating">
                                 {{ range $opt := .RatingOptions }}
-                                <option value=" {{ $opt.Value }} " {{ if $opt.Selected }}selected{{ end }}>{{ $opt.Label }}</option>
+                                <option value="{{ $opt.Value }}" {{ if $opt.Selected }}selected{{ end }}>{{ $opt.Label }}</option>
                                 {{ end }}
                             </select>
                         </div>
@@ -84,12 +84,12 @@
         {{ if eq .ManageType 2 }}
         <div class="edit-upload">
             <label for="image">更新封面 (JPG/PNG/WebP):</label>
-            <input type="file" id="image" name="image">
+            <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
         </div>
         {{ else if or (eq .ManageType 3) (eq .ManageType 4) }}
         <div class="edit-upload">
             <label for="image">上传封面 (JPG/PNG/WebP):</label>
-            <input type="file" id="image" name="image">
+            <input type="file" id="image" name="image" accept="image/jpeg,image/png,image/webp,image/gif">
         </div>
         {{ end }}
 

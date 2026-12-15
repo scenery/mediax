@@ -3,59 +3,129 @@ package routes
 import (
 	"errors"
 	"fmt"
+	"html/template"
 	"net/http"
 	"net/url"
 	"regexp"
 	"strings"
 	"time"
 
+	"github.com/scenery/mediax/config"
 	"github.com/scenery/mediax/dataops"
 	"github.com/scenery/mediax/handlers"
 	"github.com/scenery/mediax/helpers"
 	"github.com/scenery/mediax/models"
 )
 
+func resolveAddCategory(subjectType string) string {
+	categories := helpers.GetCategories()
+	for _, cat := range categories {
+		if cat == subjectType {
+			return cat
+		}
+	}
+	if len(categories) > 0 {
+		return categories[0]
+	}
+	return ""
+}
+
+func renderAddPage(w http.ResponseWriter, subjectType, externalURL, errMsg, existingTitle, existingURL string) {
+	selectedType := resolveAddCategory(subjectType)
+	header := helpers.GetHeader("")
+
+	categories := make([]models.AddCategoryOption, 0, len(header.Options))
+	enabled := make(map[string]bool, len(header.Options))
+	for _, opt := range header.Options {
+		enabled[opt.Category] = true
+		categories = append(categories, models.AddCategoryOption{
+			Category:     opt.Category,
+			CategoryName: opt.CategoryName,
+			Icon:         template.HTML(helpers.GetCategoryIcon(opt.Category, "22", "currentColor")),
+			Selected:     opt.Category == selectedType,
+		})
+	}
+
+	var doubanParts []string
+	if enabled["book"] {
+		doubanParts = append(doubanParts, "book.douban.com/subject/…")
+	}
+	if enabled["movie"] || enabled["tv"] || enabled["anime"] {
+		doubanParts = append(doubanParts, "movie.douban.com/subject/…")
+	}
+	if enabled["game"] {
+		doubanParts = append(doubanParts, "www.douban.com/game/…")
+	}
+
+	var tmdbParts []string
+	if enabled["movie"] || enabled["anime"] {
+		tmdbParts = append(tmdbParts, "themoviedb.org/movie/…")
+	}
+	if enabled["tv"] || enabled["anime"] {
+		tmdbParts = append(tmdbParts, "themoviedb.org/tv/…")
+	}
+
+	data := models.AddView{
+		Header:         header,
+		PageTitle:      "添加",
+		Categories:     categories,
+		ExternalURL:    externalURL,
+		ErrorMessage:   errMsg,
+		ExistingTitle:  existingTitle,
+		ExistingURL:    existingURL,
+		TMDBEnabled:    strings.TrimSpace(config.App.TMDBAPIKey) != "",
+		DoubanExamples: strings.Join(doubanParts, " · "),
+		TMDBExamples:   strings.Join(tmdbParts, " · "),
+	}
+	renderPage(w, "add.html", data)
+}
+
 func handleAdd(w http.ResponseWriter, r *http.Request) {
 	switch r.Method {
 	case http.MethodGet:
-		queryParams := r.URL.Query()
-		subjectType := queryParams.Get("subject_type")
-
-		data := models.AddView{
-			Header:    helpers.GetHeader(subjectType),
-			PageTitle: "添加",
-		}
-		renderPage(w, "add.html", data)
+		subjectType := r.URL.Query().Get("subject_type")
+		renderAddPage(w, subjectType, "", "", "", "")
 	case http.MethodPost:
-		err := handleAddMethod(w, r)
-		if err != nil {
-			handleError(w, fmt.Sprint(err), "add", 500)
-		}
+		handleAddMethod(w, r)
 	default:
 		http.Error(w, "Method Not Allowed", http.StatusMethodNotAllowed)
 	}
 }
 
-func handleAddMethod(w http.ResponseWriter, r *http.Request) error {
-	err := r.ParseForm()
-	if err != nil {
-		return fmt.Errorf("failed to parse form: %w", err)
+func handleAddMethod(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		renderAddPage(w, "", "", fmt.Sprintf("表单解析失败: %v", err), "", "")
+		return
 	}
 
-	subjectType := r.FormValue("subject_type")
-	externalURL := normalizeExternalURL(r.FormValue("external_url"))
+	subjectType := strings.TrimSpace(r.FormValue("subject_type"))
+	if valid, _ := handlers.ValidateSubjectType(subjectType); !valid {
+		renderAddPage(w, "", strings.TrimSpace(r.FormValue("external_url")), "请先选择有效的条目分类", "", "")
+		return
+	}
+
+	rawURL := strings.TrimSpace(r.FormValue("external_url"))
+	externalURL := normalizeExternalURL(rawURL)
 
 	if externalURL == "" {
 		manualAdd(w, subjectType)
-		return nil
+		return
 	}
 
-	err = handlers.CheckSubjectExistence(externalURL)
+	existing, err := handlers.FindSubjectByExternalURL(externalURL)
 	if err != nil {
-		return err
+		renderAddPage(w, subjectType, externalURL, fmt.Sprintf("查询已有条目失败: %v", err), "", "")
+		return
+	}
+	if existing != nil {
+		existingURL := helpers.WithBaseURL(fmt.Sprintf("/%s/%s", existing.SubjectType, existing.UUID))
+		renderAddPage(w, subjectType, externalURL, "该链接对应的条目已存在：", existing.Title, existingURL)
+		return
 	}
 
-	return autoAdd(w, subjectType, externalURL)
+	if err := autoAdd(w, subjectType, externalURL); err != nil {
+		renderAddPage(w, subjectType, externalURL, err.Error(), "", "")
+	}
 }
 
 func manualAdd(w http.ResponseWriter, subjectType string) {
@@ -109,12 +179,41 @@ func handleAddSubject(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, subjectURL, http.StatusSeeOther)
 }
 
-var tmdbURLPattern = regexp.MustCompile(`^https://(?:www\.)?themoviedb\.org/(movie|tv)/(\d+)(?:-[^/?#]*)?/?(?:\?.*)?$`)
+var (
+	tmdbURLPattern        = regexp.MustCompile(`^https?://(?:www\.)?themoviedb\.org/(movie|tv)/(\d+)(?:-[^/?#]*)?/?(?:[?#].*)?$`)
+	doubanMobileSubjRe    = regexp.MustCompile(`^https?://m\.douban\.com/(book|movie)/subject/(\d+)/?(?:[?#].*)?$`)
+	doubanMobileGameRe    = regexp.MustCompile(`^https?://m\.douban\.com/game/(\d+)/?(?:[?#].*)?$`)
+	doubanDesktopSubjRe   = regexp.MustCompile(`^https?://(book|movie)\.douban\.com/subject/(\d+)/?(?:[?#].*)?$`)
+	doubanDesktopGameRe   = regexp.MustCompile(`^https?://www\.douban\.com/game/(\d+)/?(?:[?#].*)?$`)
+	bangumiURLPattern     = regexp.MustCompile(`^https?://(?:www\.)?(bgm\.tv|bangumi\.tv|chii\.in)/subject/(\d+)/?(?:[?#].*)?$`)
+)
 
 func normalizeExternalURL(raw string) string {
 	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return ""
+	}
 	if matches := tmdbURLPattern.FindStringSubmatch(trimmed); len(matches) == 3 {
 		return fmt.Sprintf("https://www.themoviedb.org/%s/%s", matches[1], matches[2])
+	}
+	if matches := doubanMobileSubjRe.FindStringSubmatch(trimmed); len(matches) == 3 {
+		return fmt.Sprintf("https://%s.douban.com/subject/%s", matches[1], matches[2])
+	}
+	if matches := doubanMobileGameRe.FindStringSubmatch(trimmed); len(matches) == 2 {
+		return fmt.Sprintf("https://www.douban.com/game/%s", matches[1])
+	}
+	if matches := doubanDesktopSubjRe.FindStringSubmatch(trimmed); len(matches) == 3 {
+		return fmt.Sprintf("https://%s.douban.com/subject/%s", matches[1], matches[2])
+	}
+	if matches := doubanDesktopGameRe.FindStringSubmatch(trimmed); len(matches) == 2 {
+		return fmt.Sprintf("https://www.douban.com/game/%s", matches[1])
+	}
+	if matches := bangumiURLPattern.FindStringSubmatch(trimmed); len(matches) == 3 {
+		host := matches[1]
+		if host == "chii.in" {
+			host = "bgm.tv"
+		}
+		return fmt.Sprintf("https://%s/subject/%s", host, matches[2])
 	}
 	return trimmed
 }

@@ -153,9 +153,24 @@ type SearchView struct {
 
 // Manage Page
 // ManageType - 1: 显示, 2: 编辑, 3: 新增(手动), 4: 新增(自动)
+type AddCategoryOption struct {
+	Category     string
+	CategoryName string
+	Icon         template.HTML
+	Selected     bool
+}
+
 type AddView struct {
-	Header    Header
-	PageTitle string
+	Header         Header
+	PageTitle      string
+	Categories     []AddCategoryOption
+	ExternalURL    string
+	ErrorMessage   string
+	ExistingTitle  string
+	ExistingURL    string
+	TMDBEnabled    bool
+	DoubanExamples string
+	TMDBExamples   string
 }
 
 type ManageCategoryOption struct {

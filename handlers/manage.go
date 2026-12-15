@@ -265,14 +265,34 @@ func getHasImage(manageType int, subjectType, uuidStr, externalURL string) int {
 	return 0
 }
 
-func CheckSubjectExistence(externalURL string) error {
+func FindSubjectByExternalURL(externalURL string) (*models.Subject, error) {
 	db := database.GetDB()
-	var existUUID []string
-	db.Model(&models.Subject{}).
-		Where("external_url = ?", externalURL).
-		Pluck("uuid", &existUUID)
-	if len(existUUID) > 0 {
-		return fmt.Errorf("subject with external URL <%s> already exists: %s", externalURL, existUUID[0])
+	trimmed := strings.TrimRight(strings.TrimSpace(externalURL), "/")
+	if trimmed == "" {
+		return nil, nil
+	}
+	var existing models.Subject
+	err := db.Model(&models.Subject{}).
+		Select("uuid, subject_type, title").
+		Where("external_url = ? OR external_url = ?", trimmed, trimmed+"/").
+		Limit(1).
+		Find(&existing).Error
+	if err != nil {
+		return nil, err
+	}
+	if existing.UUID == "" {
+		return nil, nil
+	}
+	return &existing, nil
+}
+
+func CheckSubjectExistence(externalURL string) error {
+	existing, err := FindSubjectByExternalURL(externalURL)
+	if err != nil {
+		return err
+	}
+	if existing != nil {
+		return fmt.Errorf("subject with external URL <%s> already exists: %s", externalURL, existing.UUID)
 	}
 	return nil
 }

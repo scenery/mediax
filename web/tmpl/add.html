@@ -1,38 +1,30 @@
 {{ define "main" }}
 <main>
     <h2 class="page-heading">添加条目</h2>
-    <p>1. 选择添加的类型:</p>
-    <form id="mediaForm" action="{{ baseURL }}/add" method="POST">
-        <div class="add-list">
-            {{ range .Header.Options }} 
-            <div class="add-item">
-                <input type="radio" id="{{ .Category }}" name="subject_type" value="{{ .Category }}" {{ if eq $.Header.Current .Category }}checked{{ end }} hidden>
+    {{ if .ErrorMessage }}
+    <p class="refresh-notice refresh-notice-error add-notice">{{ .ErrorMessage }}{{ if .ExistingURL }}<a href="{{ .ExistingURL }}">《{{ .ExistingTitle }}》</a>{{ end }}</p>
+    {{ end }}
+    <form id="mediaForm" class="add-form" action="{{ baseURL }}/add" method="POST">
+        <div class="add-segment" role="radiogroup" aria-label="选择条目类型">
+            {{ range .Categories }}
+            <div class="add-item add-item-{{ .Category }}">
+                <input type="radio" id="{{ .Category }}" name="subject_type" value="{{ .Category }}" {{ if .Selected }}checked{{ end }} required hidden>
                 <label for="{{ .Category }}">
-                    <div class="add-dot"></div>
+                    <span class="add-icon">{{ .Icon }}</span>
                     <span>{{ .CategoryName }}</span>
                 </label>
-                <span class="add-check-icon"></span>
             </div>
             {{ end }}
         </div>
-        <div class="add-pre">
-            <p>2. 尝试自动获取数据:</p>
-            <p class="add-url">
-                <label for="external_url">链接地址:</label>
-                <input type="text" id="external_url" name="external_url">
-            </p>
-            <p class="note-color">从 Douban 导入链接格式如下:</p>
-            <p class="note-color">- 图书: https://book.douban.com/subject/xxxxxx</p>
-            <p class="note-color">- 游戏: https://www.douban.com/game/xxxxxx</p>
-            <p class="note-color">- 其他: https://movie.douban.com/subject/xxxxxx</p>
-            <p class="note-color">从 Bangumi 导入链接格式如下:</p>
-            <p class="note-color">- 通用: https://bgm.tv/subject/xxxxxx</p>
-            <p class="note-color">从 TMDB 导入链接格式如下:</p>
-            <p class="note-color">- 电影: https://www.themoviedb.org/movie/xxxxxx</p>
-            <p class="note-color">- 剧集/番剧: https://www.themoviedb.org/tv/xxxxxx</p>
-            <p class="note-color">* 链接中请不要添加多余参数，如需手动添加留空即可。</p>
+        <div class="add-input-row">
+            <input type="text" id="external_url" name="external_url" value="{{ .ExternalURL }}" placeholder="{{ if .TMDBExamples }}粘贴 Douban、Bangumi 或 TMDB 链接，留空手动添加{{ else }}粘贴 Douban 或 Bangumi 链接，留空手动添加{{ end }}" autocomplete="off" autofocus>
+            <button type="submit">下一步</button>
         </div>
-        <button type="submit">下一步</button>
+        <div class="add-footnote">
+            {{ if .DoubanExamples }}<p><span class="add-footnote-src">Douban</span><span>{{ .DoubanExamples }}</span></p>{{ end }}
+            <p><span class="add-footnote-src">Bangumi</span><span>bgm.tv/subject/…</span></p>
+            {{ if .TMDBExamples }}<p><span class="add-footnote-src">TMDB</span><span>{{ .TMDBExamples }}{{ if not .TMDBEnabled }}（需先配置 tmdb_api_key）{{ end }}</span></p>{{ end }}
+        </div>
     </form>
 </main>
 {{ end }}

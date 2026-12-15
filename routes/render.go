@@ -203,7 +203,7 @@ func processManageHTML(pageTitle string, manageType int, subject models.Subject,
 		cancelText = "放弃修改"
 	case 3, 4: // 新增
 		submitURL = helpers.WithBaseURL("/add/subject")
-		cancelURL = helpers.WithBaseURL("/add")
+		cancelURL = helpers.WithBaseURL(fmt.Sprintf("/add?subject_type=%s", subject.SubjectType))
 		buttonText = "确认添加"
 		cancelText = "放弃添加"
 	default:
