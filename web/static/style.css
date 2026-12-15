@@ -1914,6 +1914,7 @@ a.subject-outlink {
 
 .top-poster-cover {
     position: relative;
+    z-index: 0;
     aspect-ratio: 2 / 3;
     border-radius: 12px;
     overflow: hidden;
@@ -1926,11 +1927,12 @@ a.subject-outlink {
     height: 100%;
     object-fit: cover;
     display: block;
-    transition: transform .25s ease
+    will-change: transform;
+    transition: transform 400ms cubic-bezier(.4, 0, .25, 1)
 }
 
 .top-poster-card:hover .top-poster-cover img {
-    transform: scale(1.02)
+    transform: scale(1.03) rotate(.02deg)
 }
 
 .top-poster-score {
@@ -1942,9 +1944,7 @@ a.subject-outlink {
     font-size: 11px;
     font-weight: 700;
     color: #fff;
-    background-color: rgba(20, 20, 22, .68);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
+    background-color: rgba(20, 20, 22, .76);
     font-variant-numeric: tabular-nums
 }
 
