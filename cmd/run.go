@@ -8,12 +8,14 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	"github.com/scenery/mediax/auth"
 	"github.com/scenery/mediax/config"
 	"github.com/scenery/mediax/database"
 	"github.com/scenery/mediax/dataops"
@@ -25,6 +27,7 @@ import (
 
 func Execute() {
 	configPath := flag.String("config", "config.json", "指定配置文件路径")
+	devMode := flag.Bool("dev", false, "本地开发模式：仅监听回环地址并免登录（勿用于生产环境）")
 	versionFlag := flag.Bool("version", false, "显示 mediaX 版本信息")
 	bcryptFlag := flag.String("bcrypt", "", "生成 bcrypt 加密后的密码")
 	apiKey := flag.Bool("api-key", false, "生成一个新的 API Key 及其哈希值")
@@ -50,7 +53,7 @@ func Execute() {
 			log.Printf("Error loading default config: %v\n", err)
 			os.Exit(1)
 		}
-		startServer(config.App.Server.Port)
+		startServer(config.App.Server.Port, false)
 		return
 	}
 
@@ -68,17 +71,19 @@ func Execute() {
 		os.Exit(0)
 	}
 
-	if usedFlags["config"] {
-		if len(usedFlags) > 1 {
-			fmt.Println("Error: --config flag must be used alone.")
-			os.Exit(1)
+	if usedFlags["config"] || usedFlags["dev"] {
+		for name := range usedFlags {
+			if name != "config" && name != "dev" {
+				fmt.Println("Error: --config and --dev can only be used together or alone.")
+				os.Exit(1)
+			}
 		}
 		err := config.LoadConfig(*configPath)
 		if err != nil {
 			fmt.Println("Error loading config:", err)
 			os.Exit(1)
 		}
-		startServer(config.App.Server.Port)
+		startServer(config.App.Server.Port, *devMode)
 		return
 	}
 
@@ -185,12 +190,22 @@ func Execute() {
 	}
 }
 
-func startServer(port int) {
+func startServer(port int, devMode bool) {
+	auth.SetDevMode(devMode)
+
+	listenAddr := config.App.Server.Address
+	if devMode {
+		ip := net.ParseIP(listenAddr)
+		if ip == nil || !ip.IsLoopback() {
+			listenAddr = "127.0.0.1"
+		}
+	}
+
 	database.InitDB()
 	dataops.CleanTempImages(24 * time.Hour)
 	routes.Init()
 
-	address := fmt.Sprintf("%s:%d", config.App.Server.Address, port)
+	address := net.JoinHostPort(listenAddr, fmt.Sprintf("%d", port))
 	fmt.Print(`
                     _ _      __  __
  _ __ ___   ___  __| (_) __ _\ \/ /
@@ -200,6 +215,9 @@ func startServer(port int) {
 
 `)
 	fmt.Printf("mediaX %s is running at: http://%s%s\n", version.Version, address, config.App.Server.BaseURL)
+	if devMode {
+		log.Printf("WARNING: Running in --dev mode (authentication disabled, bound to loopback %s only). Do NOT use in production.", listenAddr)
+	}
 	server := &http.Server{
 		Addr:              address,
 		ReadHeaderTimeout: 10 * time.Second,

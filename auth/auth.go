@@ -22,6 +22,15 @@ type SessionData struct {
 // In-memory session storage
 var sessions = make(map[string]SessionData)
 var sessionsMutex sync.Mutex
+var devNoAuth bool
+
+func SetDevMode(enabled bool) {
+	devNoAuth = enabled
+}
+
+func IsDevMode() bool {
+	return devNoAuth
+}
 
 func CreateSession(w http.ResponseWriter) error {
 	token, err := generateSessionToken()
@@ -72,6 +81,10 @@ func DeleteSession(w http.ResponseWriter, r *http.Request) {
 }
 
 func IsAuthenticated(r *http.Request) bool {
+	if devNoAuth {
+		return true
+	}
+
 	cookie, err := r.Cookie(AuthCookieName)
 	if err != nil {
 		return false

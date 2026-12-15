@@ -118,7 +118,7 @@ func SessionOrAPIAuthMiddleware(expectedHashedKey string) func(http.Handler) htt
 
 func CacheControlMiddleware(next http.Handler) http.Handler {
 	staticCacheControl := fmt.Sprintf("public, max-age=%d", config.CacheControl)
-	if version.Version == "dev" {
+	if version.Version == "dev" || IsDevMode() {
 		staticCacheControl = "no-cache"
 	}
 	privateCacheControl := fmt.Sprintf("private, max-age=%d", config.CacheControl)
