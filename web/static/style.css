@@ -242,7 +242,6 @@ footer {
     width: fit-content;
     height: 42px;
     border-radius: 28px;
-    overflow: hidden;
     background-color: var(--site-nav-bg);
     -webkit-backdrop-filter: saturate(180%)blur(20px);
     backdrop-filter: saturate(180%)blur(20px);
@@ -1163,14 +1162,18 @@ a.subject-outlink {
     position: absolute;
     top: 0;
     right: 0;
+    border-radius: var(--border-radius-card);
     background-color: var(--color-scheme);
     opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
     transition: .4s var(--transition-effect);
 }
 
 #search-toggle:checked+label+.search-box-container {
     width: 100%;
     opacity: 1;
+    pointer-events: auto;
     z-index: 2;
 }
 
@@ -1247,7 +1250,50 @@ a.subject-outlink {
     height: 42px;
     border: 1px solid var(--border-color);
     border-radius: var(--border-radius-card);
+    background-color: var(--color-scheme);
     transition: box-shadow .25s var(--transition-effect)
+}
+
+.search-quick-links {
+    position: absolute;
+    top: calc(100% + 8px);
+    left: 50%;
+    transform: translate(-50%, -6px);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 3px 14px;
+    border-radius: 999px;
+    background-color: var(--bento-pill-bg);
+    border: 1px solid var(--border-color);
+    box-shadow: var(--box-shadow-small);
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 2;
+    transition: opacity .18s ease, transform .22s cubic-bezier(.4, 0, .25, 1)
+}
+
+#search-toggle:checked~.search-quick-links {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+    transition: opacity .22s ease .12s, transform .28s cubic-bezier(.4, 0, .25, 1) .12s
+}
+
+.search-quick-links a {
+    color: var(--sec-note-color);
+    font-weight: 500
+}
+
+.search-quick-links a:hover {
+    color: var(--link-hover-color)
+}
+
+.search-quick-sep {
+    color: var(--note-color)
 }
 
 .search-bar:hover {
