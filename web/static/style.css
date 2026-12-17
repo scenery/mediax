@@ -586,11 +586,10 @@ main {
 
 .subject-card-overlay {
     position: absolute;
-    top: 50%;
-    left: 0;
+    inset: 0;
     width: 100%;
-    height: auto;
-    transform: translateY(-50%)
+    height: 100%;
+    object-fit: cover
 }
 
 .subject-info {
