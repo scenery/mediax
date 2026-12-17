@@ -122,18 +122,21 @@ func SaveUploadedImage(file io.Reader, subjectType, uuidStr string) error {
 	if err != nil {
 		return fmt.Errorf("creating target file %s: %w", targetPath, err)
 	}
-	defer outFile.Close()
 
-	jpegOptions := &jpeg.Options{Quality: 90}
-	err = jpeg.Encode(outFile, img, jpegOptions)
-	if err != nil {
+	encodeErr := jpeg.Encode(outFile, img, &jpeg.Options{Quality: 90})
+	closeErr := outFile.Close()
+	if encodeErr != nil {
 		os.Remove(targetPath)
-		return fmt.Errorf("encoding image to JPEG and saving to %s: %w", targetPath, err)
+		return fmt.Errorf("encoding image to JPEG and saving to %s: %w", targetPath, encodeErr)
+	}
+	if closeErr != nil {
+		os.Remove(targetPath)
+		return fmt.Errorf("closing target file %s: %w", targetPath, closeErr)
 	}
 
-	err = GenerateThumbnail(subjectType, uuidStr, true)
-	if err != nil {
-		log.Printf("Error: %v", err)
+	if err := saveThumbnailFromImage(img, subjectType, uuidStr); err != nil {
+		log.Printf("Failed to generate thumbnail for %s/%s: %v", subjectType, uuidStr, err)
+		return fmt.Errorf("generating thumbnail for %s/%s: %w", subjectType, uuidStr, err)
 	}
 
 	return nil
@@ -277,7 +280,7 @@ func MovePreDownloadedImage(subjectType, externalURL, uuidStr string) {
 
 	err = GenerateThumbnail(subjectType, uuidStr, true)
 	if err != nil {
-		log.Printf("Error: %v", err)
+		log.Printf("Failed to generate thumbnail for %s/%s: %v", subjectType, uuidStr, err)
 	}
 }
 
@@ -331,8 +334,7 @@ func GenerateThumbnail(subjectType, uuid string, force bool) error {
 	originalPath := filepath.Join(config.ImageDir, subjectType, originalFileName)
 
 	thumbnailFileName := uuid + ".jpg"
-	thumbnailDir := filepath.Join(config.ThumbnailDir, subjectType)
-	thumbnailPath := filepath.Join(thumbnailDir, thumbnailFileName)
+	thumbnailPath := filepath.Join(config.ThumbnailDir, subjectType, thumbnailFileName)
 
 	if !force {
 		if _, err := os.Stat(thumbnailPath); err == nil {
@@ -352,6 +354,13 @@ func GenerateThumbnail(subjectType, uuid string, force bool) error {
 	if err != nil {
 		return fmt.Errorf("decoding image %s: %w", originalPath, err)
 	}
+
+	return saveThumbnailFromImage(img, subjectType, uuid)
+}
+
+func saveThumbnailFromImage(img image.Image, subjectType, uuid string) error {
+	thumbnailDir := filepath.Join(config.ThumbnailDir, subjectType)
+	thumbnailPath := filepath.Join(thumbnailDir, uuid+".jpg")
 
 	originalWidth := img.Bounds().Dx()
 	originalHeight := img.Bounds().Dy()
@@ -386,12 +395,16 @@ func GenerateThumbnail(subjectType, uuid string, force bool) error {
 	if err != nil {
 		return fmt.Errorf("creating thumbnail file %s: %w", thumbnailPath, err)
 	}
-	defer thumbnailFile.Close()
 
-	err = jpeg.Encode(thumbnailFile, targetImg, &jpeg.Options{Quality: config.ThumbnailQuality})
-	if err != nil {
+	encodeErr := jpeg.Encode(thumbnailFile, targetImg, &jpeg.Options{Quality: config.ThumbnailQuality})
+	closeErr := thumbnailFile.Close()
+	if encodeErr != nil {
 		os.Remove(thumbnailPath)
-		return fmt.Errorf("encoding thumbnail %s: %w", thumbnailPath, err)
+		return fmt.Errorf("encoding thumbnail %s: %w", thumbnailPath, encodeErr)
+	}
+	if closeErr != nil {
+		os.Remove(thumbnailPath)
+		return fmt.Errorf("closing thumbnail file %s: %w", thumbnailPath, closeErr)
 	}
 
 	return nil
