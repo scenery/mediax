@@ -30,52 +30,49 @@ func resolveAddCategory(subjectType string) string {
 	return ""
 }
 
+func getCategoryLinkHints(category string) (string, string) {
+	switch category {
+	case "book":
+		return "book.douban.com/subject/…", ""
+	case "movie":
+		return "movie.douban.com/subject/…", "themoviedb.org/movie/…"
+	case "tv":
+		return "movie.douban.com/subject/…", "themoviedb.org/tv/…"
+	case "anime":
+		return "movie.douban.com/subject/…", "themoviedb.org/tv/… · themoviedb.org/movie/…"
+	case "game":
+		return "www.douban.com/game/…", ""
+	default:
+		return "", ""
+	}
+}
+
 func renderAddPage(w http.ResponseWriter, subjectType, externalURL, errMsg, existingTitle, existingURL string) {
 	selectedType := resolveAddCategory(subjectType)
 	header := helpers.GetHeader("")
 
 	categories := make([]models.AddCategoryOption, 0, len(header.Options))
-	enabled := make(map[string]bool, len(header.Options))
 	for _, opt := range header.Options {
-		enabled[opt.Category] = true
+		doubanHint, tmdbHint := getCategoryLinkHints(opt.Category)
 		categories = append(categories, models.AddCategoryOption{
 			Category:     opt.Category,
 			CategoryName: opt.CategoryName,
 			Icon:         template.HTML(helpers.GetCategoryIcon(opt.Category, "22", "currentColor")),
 			Selected:     opt.Category == selectedType,
+			DoubanHint:   doubanHint,
+			TMDBHint:     tmdbHint,
 		})
 	}
 
-	var doubanParts []string
-	if enabled["book"] {
-		doubanParts = append(doubanParts, "book.douban.com/subject/…")
-	}
-	if enabled["movie"] || enabled["tv"] || enabled["anime"] {
-		doubanParts = append(doubanParts, "movie.douban.com/subject/…")
-	}
-	if enabled["game"] {
-		doubanParts = append(doubanParts, "www.douban.com/game/…")
-	}
-
-	var tmdbParts []string
-	if enabled["movie"] || enabled["anime"] {
-		tmdbParts = append(tmdbParts, "themoviedb.org/movie/…")
-	}
-	if enabled["tv"] || enabled["anime"] {
-		tmdbParts = append(tmdbParts, "themoviedb.org/tv/…")
-	}
-
 	data := models.AddView{
-		Header:         header,
-		PageTitle:      "添加",
-		Categories:     categories,
-		ExternalURL:    externalURL,
-		ErrorMessage:   errMsg,
-		ExistingTitle:  existingTitle,
-		ExistingURL:    existingURL,
-		TMDBEnabled:    strings.TrimSpace(config.App.TMDBAPIKey) != "",
-		DoubanExamples: strings.Join(doubanParts, " · "),
-		TMDBExamples:   strings.Join(tmdbParts, " · "),
+		Header:        header,
+		PageTitle:     "添加",
+		Categories:    categories,
+		ExternalURL:   externalURL,
+		ErrorMessage:  errMsg,
+		ExistingTitle: existingTitle,
+		ExistingURL:   existingURL,
+		TMDBEnabled:   strings.TrimSpace(config.App.TMDBAPIKey) != "",
 	}
 	renderPage(w, "add.html", data)
 }

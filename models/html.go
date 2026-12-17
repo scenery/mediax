@@ -158,19 +158,19 @@ type AddCategoryOption struct {
 	CategoryName string
 	Icon         template.HTML
 	Selected     bool
+	DoubanHint   string
+	TMDBHint     string
 }
 
 type AddView struct {
-	Header         Header
-	PageTitle      string
-	Categories     []AddCategoryOption
-	ExternalURL    string
-	ErrorMessage   string
-	ExistingTitle  string
-	ExistingURL    string
-	TMDBEnabled    bool
-	DoubanExamples string
-	TMDBExamples   string
+	Header        Header
+	PageTitle     string
+	Categories    []AddCategoryOption
+	ExternalURL   string
+	ErrorMessage  string
+	ExistingTitle string
+	ExistingURL   string
+	TMDBEnabled   bool
 }
 
 type ManageCategoryOption struct {

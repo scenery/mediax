@@ -17,13 +17,17 @@
             {{ end }}
         </div>
         <div class="add-input-row">
-            <input type="text" id="external_url" name="external_url" value="{{ .ExternalURL }}" placeholder="{{ if .TMDBExamples }}粘贴 Douban、Bangumi 或 TMDB 链接，留空手动添加{{ else }}粘贴 Douban 或 Bangumi 链接，留空手动添加{{ end }}" autocomplete="off" autofocus>
+            <input type="text" id="external_url" name="external_url" value="{{ .ExternalURL }}" placeholder="粘贴外部链接自动获取，留空手动添加" autocomplete="off" autofocus>
             <button type="submit">下一步</button>
         </div>
         <div class="add-footnote">
-            {{ if .DoubanExamples }}<p><span class="add-footnote-src">Douban</span><span>{{ .DoubanExamples }}</span></p>{{ end }}
-            <p><span class="add-footnote-src">Bangumi</span><span>bgm.tv/subject/…</span></p>
-            {{ if .TMDBExamples }}<p><span class="add-footnote-src">TMDB</span><span>{{ .TMDBExamples }}{{ if not .TMDBEnabled }}（需先配置 tmdb_api_key）{{ end }}</span></p>{{ end }}
+            {{ range .Categories }}
+            <div class="add-hint add-hint-{{ .Category }}">
+                {{ if .DoubanHint }}<p><span class="add-footnote-src">Douban</span><span>{{ .DoubanHint }}</span></p>{{ end }}
+                <p><span class="add-footnote-src">Bangumi</span><span>bgm.tv/subject/…</span></p>
+                {{ if .TMDBHint }}<p><span class="add-footnote-src">TMDB</span><span>{{ .TMDBHint }}{{ if not $.TMDBEnabled }}（需先配置 tmdb_api_key）{{ end }}</span></p>{{ end }}
+            </div>
+            {{ end }}
         </div>
     </form>
 </main>

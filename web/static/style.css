@@ -1081,6 +1081,28 @@ a.subject-outlink {
     font-weight: 500
 }
 
+.add-hint+.add-hint {
+    margin-top: 8px
+}
+
+@supports selector(:has(*)) {
+    .add-hint {
+        display: none
+    }
+
+    .add-hint+.add-hint {
+        margin-top: 0
+    }
+
+    .add-form:has(#book:checked) .add-hint-book,
+    .add-form:has(#movie:checked) .add-hint-movie,
+    .add-form:has(#tv:checked) .add-hint-tv,
+    .add-form:has(#anime:checked) .add-hint-anime,
+    .add-form:has(#game:checked) .add-hint-game {
+        display: block
+    }
+}
+
 .page-nav {
     display: flex;
     align-items: center;
