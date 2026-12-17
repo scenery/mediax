@@ -1038,7 +1038,7 @@ a.subject-outlink {
     height: 40px;
     padding: 0 14px;
     border-radius: 12px;
-    font-size: 15px;
+    font-size: 16px;
     border: 1px solid var(--border-color);
     background-color: var(--bento-pill-bg)
 }
@@ -2246,6 +2246,13 @@ a.subject-outlink {
 
     .top-poster-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr))
+    }
+
+    input,
+    select,
+    textarea,
+    .taxonomy-rename-form input[type="text"] {
+        font-size: 16px
     }
 }
 
