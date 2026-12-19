@@ -7,13 +7,13 @@ mediaX 是一款使用 Go 语言开发的个人阅读/观影/看剧/追番/游�
 - Go 原生 Web 开发，无外部框架
 - 轻量，简单，无任何 JavaScript 代码
 - 数据库使用 SQLite + 纯 Go 实现的驱动 [glebarez/sqlite](https://github.com/glebarez/sqlite)，无 CGO 依赖
-- 支持从豆瓣或 Bangumi 导入已有历史记录
-- 支持新增条目时自动从豆瓣、Bangumi 或 TMDB 获取数据
+- 支持从 Douban 或 Bangumi 导入已有历史记录
+- 支持新增条目时自动从 Douban，Bangumi 或 TMDB 获取数据
 - 支持导出内部记录为 JSON 数据
 
 [查看详细介绍](https://atpx.com/blog/go-mediax)
 
-\* *该项目主要是为了满足个人学习和使用需要，暂不接受新功能建议，如果有额外功能需求欢迎 fork 修改（MIT 协议）。*
+\* *该项目主要是为了满足个人学习和使用需要，如果有额外功能需求欢迎 fork 修改（MIT 协议）。*
 
 ## 使用说明
 
@@ -75,9 +75,9 @@ mediax.exe --bcrypt "hubcap-oxidation-album-glitzy-tying"
 
 将输出的值填入配置文件 `password` 字段中即可。
 
-mediaX 支持导入豆瓣（图书/电影/剧集）或 [Bangumi 番组计划](https://bgm.tv/)（图书/电影/剧集/番剧/游戏）数据来源的个人历史记录，其中 Bangumi 的电影和剧集记录因 API 返回内容限制未做详细区分，简单的判断如果只有一集归类为电影，大于一集则归类为剧集。
+mediaX 支持导入 Douban（图书/电影/剧集）或 [Bangumi 番组计划](https://bgm.tv/)（图书/电影/剧集/番剧/游戏）数据来源的个人历史记录，其中 Bangumi 的电影和剧集记录因 API 返回内容限制未做详细区分，简单的判断如果只有一集归类为电影，大于一集则归类为剧集。
 
-- 导入豆瓣数据：首先使用「[豆伴](https://github.com/doufen-org/tofu)」导出数据，安装好插件后，进入设置连接账号，然后点击浏览器任务栏插件图标选择 `新建任务`，选择备份的项目中只勾选第一个 **影/音/书/游/剧**，等待任务完成后，点击右上方 `浏览备份` - `备份数据库`，解压下载的文件，其中的 `tofu[xxxxxx].json` 为需要的文件。
+- 导入 Douban 数据：首先使用「[豆伴](https://github.com/doufen-org/tofu)」导出数据，安装好插件后，进入设置连接账号，然后点击浏览器任务栏插件图标选择 `新建任务`，选择备份的项目中只勾选第一个 **影/音/书/游/剧**，等待任务完成后，点击右上方 `浏览备份` - `备份数据库`，解压下载的文件，其中的 `tofu[xxxxxx].json` 为需要的文件。
 - 导入 Bangumi 数据：可以直接使用 Bangumi 提供的 [API](https://bangumi.github.io/api/#/%E6%94%B6%E8%97%8F/getUserCollectionsByUsername) 获得数据，在返回结果最后的 total 属性中可以看到你的记录总数，由于单次请求最多返回 50 条记录，如果超过 50 条需要修改 offset 分页参数多获取几次，最后将所有数据汇总保存为 JSON 文件。
 
 ### 导入数据
@@ -90,7 +90,7 @@ mediaX 支持导入豆瓣（图书/电影/剧集）或 [Bangumi 番组计划](ht
 # Windows
 mediax.exe --import <douban|bangumi|mediax> --file <file.json> [--download-image]
 
-# e.g. 导入豆瓣数据
+# e.g. 导入 Douban 数据
 # ./mediax --import douban --file tofu[xxxxxx].json --download-image
 # e.g. 导入 mediaX 导出的备份数据（自动按 UUID 去重，并关联 images/ 中已有封面）
 # ./mediax --import mediax --file mediaX_all_20260101.json
@@ -104,7 +104,7 @@ mediax.exe --import <douban|bangumi|mediax> --file <file.json> [--download-image
 
 mediaX 支持导出内部数据为 JSON 文件，数据格式如下：
 
-```
+```json
 {
   "subjects": [
     {
@@ -155,7 +155,7 @@ mediax.exe --export <all|anime|movie|book|tv|game> [--limit <number>]
 
 返回格式：
 
-```
+```json
 {
   "subjects": [
     {
@@ -213,10 +213,12 @@ Hashed API Key: QEr6mA6HkILFwBYckw4Ek+9v41ooV64VGebOSDwqiKM=
 # 获取最近 5 条图书数据
 curl "http://localhost:8080/api/v0/collection?type=book&limit=5" \
   -H "Authorization: Bearer 6ElNVkplRJgasQKfRyFNRDvxl0iV1kebIJpVl9Dt_Eg="
+  
 # 获取第 6 至 10 条图书数据
 curl "http://localhost:8080/api/v0/collection?type=book&limit=5&offset=5" \
   -H "Authorization: Bearer 6ElNVkplRJgasQKfRyFNRDvxl0iV1kebIJpVl9Dt_Eg="
-# 获取条目封面图（未登录时同样需要携带 API Key）
+  
+# 获取条目封面图（需要携带 API Key）
 curl "http://localhost:8080/images/book/<uuid>.jpg" \
   -H "Authorization: Bearer 6ElNVkplRJgasQKfRyFNRDvxl0iV1kebIJpVl9Dt_Eg="
 ```
