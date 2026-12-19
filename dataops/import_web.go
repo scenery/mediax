@@ -8,6 +8,8 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -18,6 +20,7 @@ import (
 var (
 	TMDBAPIBaseURL   = "https://api.themoviedb.org"
 	TMDBImageBaseURL = "https://image.tmdb.org/t/p/w780"
+	NeoDBAPIBaseURL  = "https://neodb.social"
 )
 
 func FetchMediaInfo(subjectType, subjectID, apiTarget, externalURL string) (models.Subject, []string, error) {
@@ -77,6 +80,11 @@ func FetchMediaMetadata(subjectType, subjectID, apiTarget string) (models.Subjec
 		}
 	case "tmdb_movie", "tmdb_tv":
 		data, imageURL, metaTags, err = getTMDBData(subjectType, apiTarget, subjectID)
+		if err != nil {
+			return data, "", nil, err
+		}
+	case "neodb_book", "neodb_movie", "neodb_tv", "neodb_tv_season", "neodb_game":
+		data, imageURL, metaTags, err = getNeoDBData(subjectType, apiTarget, subjectID)
 		if err != nil {
 			return data, "", nil, err
 		}
@@ -222,14 +230,17 @@ func getBangumiData(subjectType, requestURL string, headers map[string]string) (
 		ExternalURL: fmt.Sprintf("https://bgm.tv/subject/%d", bangumiSubject.ID),
 	}
 
-	candidateTags := make([]string, 0, len(bangumiSubject.MetaTags)+5)
-	candidateTags = append(candidateTags, bangumiSubject.MetaTags...)
-	for i, tag := range bangumiSubject.Tags {
-		if i >= 5 {
+	topTags := make([]string, 0, 5)
+	for _, tag := range bangumiSubject.Tags {
+		if isNoisyCandidateTag(tag.Name) {
+			continue
+		}
+		topTags = append(topTags, tag.Name)
+		if len(topTags) >= 5 {
 			break
 		}
-		candidateTags = append(candidateTags, tag.Name)
 	}
+	candidateTags := filterCandidateTags(0, bangumiSubject.MetaTags, topTags)
 
 	return subject, imageURL, candidateTags, nil
 }
@@ -327,9 +338,9 @@ func buildTMDBRequest(mediaType, subjectID, language string, withCredits bool, t
 }
 
 func getTMDBData(subjectType, apiTarget, subjectID string) (models.Subject, string, []string, error) {
-	token := strings.TrimSpace(config.App.TMDBAPIKey)
+	token := strings.TrimSpace(config.App.API.TMDB)
 	if token == "" {
-		return models.Subject{}, "", nil, errors.New("tmdb_api_key is not configured in config.json")
+		return models.Subject{}, "", nil, errors.New("api.tmdb is not configured in config.json")
 	}
 
 	mediaType := "movie"
@@ -636,14 +647,224 @@ func extractTMDBCountries(countries []models.TMDBCountry, originCountries []stri
 }
 
 func extractTMDBGenreNames(genres []models.TMDBGenre) []string {
-	tags := make([]string, 0, len(genres))
+	raw := make([]string, 0, len(genres))
 	for _, g := range genres {
-		name := strings.TrimSpace(g.Name)
-		if name != "" {
-			tags = append(tags, name)
+		raw = append(raw, g.Name)
+	}
+	return filterCandidateTags(0, raw)
+}
+
+var (
+	tagPureNumberRe = regexp.MustCompile(`^\d+(?:\.\d+)?$`)
+	tagRatingRe     = regexp.MustCompile(`^(?:\d+(?:\.\d+)?\s*(?:分|星|/\d+)|[一二三四五]星)$`)
+	tagDecadeRe     = regexp.MustCompile(`(?i)^(?:\d{2,4}s|\d{2,4}年代)$`)
+	tagDateRe       = regexp.MustCompile(`^(?:\d{2,4}年|\d{2,4}[./-]\d{1,2}(?:[./-]\d{1,2})?)$`)
+)
+
+func isNoisyCandidateTag(tag string) bool {
+	t := strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(tag), "#"))
+	if len([]rune(t)) <= 1 {
+		return true
+	}
+	if tagPureNumberRe.MatchString(t) || tagRatingRe.MatchString(t) || tagDecadeRe.MatchString(t) || tagDateRe.MatchString(t) {
+		return true
+	}
+	return false
+}
+
+func filterCandidateTags(limit int, groups ...[]string) []string {
+	var out []string
+	seen := make(map[string]struct{})
+	for _, group := range groups {
+		for _, raw := range group {
+			t := strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(raw), "#"))
+			if t == "" || isNoisyCandidateTag(t) {
+				continue
+			}
+			key := strings.ToLower(t)
+			if _, ok := seen[key]; ok {
+				continue
+			}
+			seen[key] = struct{}{}
+			out = append(out, t)
+			if limit > 0 && len(out) >= limit {
+				return out
+			}
 		}
 	}
-	return tags
+	return out
+}
+
+func pickNeoDBLocalized(labels []models.NeoDBLocalizedLabel, prefixes ...string) string {
+	for _, prefix := range prefixes {
+		for _, l := range labels {
+			lang := strings.ToLower(strings.TrimSpace(l.Lang))
+			text := strings.TrimSpace(l.Text)
+			if text != "" && strings.HasPrefix(lang, prefix) {
+				return text
+			}
+		}
+	}
+	return ""
+}
+
+func derefTrim(s *string) string {
+	if s == nil {
+		return ""
+	}
+	return strings.TrimSpace(*s)
+}
+
+func cleanStringList(items []string, limit int) []string {
+	var out []string
+	seen := make(map[string]struct{})
+	for _, raw := range items {
+		s := strings.TrimSpace(raw)
+		if s == "" {
+			continue
+		}
+		if _, ok := seen[s]; ok {
+			continue
+		}
+		seen[s] = struct{}{}
+		out = append(out, s)
+		if limit > 0 && len(out) >= limit {
+			break
+		}
+	}
+	return out
+}
+
+func getNeoDBData(subjectType, apiTarget, itemUUID string) (models.Subject, string, []string, error) {
+	mediaPath := ""
+	switch apiTarget {
+	case "neodb_book":
+		mediaPath = "book"
+	case "neodb_movie":
+		mediaPath = "movie"
+	case "neodb_tv":
+		mediaPath = "tv"
+	case "neodb_tv_season":
+		mediaPath = "tv/season"
+	case "neodb_game":
+		mediaPath = "game"
+	default:
+		return models.Subject{}, "", nil, fmt.Errorf("unsupported NeoDB target: %s", apiTarget)
+	}
+
+	headers := map[string]string{
+		"Accept":          "application/json",
+		"Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+		"User-Agent":      "Mozilla/5.0",
+	}
+	if token := strings.TrimSpace(config.App.API.NeoDB); token != "" {
+		headers["Authorization"] = "Bearer " + token
+	}
+
+	reqURL := fmt.Sprintf("%s/api/%s/%s", strings.TrimRight(NeoDBAPIBaseURL, "/"), mediaPath, itemUUID)
+	jsonData, err := requestAPI(reqURL, headers)
+	if err != nil {
+		return models.Subject{}, "", nil, err
+	}
+
+	var item models.NeoDBItemDetail
+	if err := json.Unmarshal(jsonData, &item); err != nil {
+		return models.Subject{}, "", nil, err
+	}
+
+	// 标题优先取中文，缺失时回退 display_title / title / 英文 / 原名
+	title := pickNeoDBLocalized(item.LocalizedTitle, "zh-cn", "zh-hans", "zh-hant", "zh-tw", "zh-hk", "zh")
+	if title == "" {
+		title = strings.TrimSpace(item.DisplayTitle)
+	}
+	if title == "" {
+		title = strings.TrimSpace(item.Title)
+	}
+	if title == "" {
+		title = pickNeoDBLocalized(item.LocalizedTitle, "en")
+	}
+
+	altTitle := derefTrim(item.OrigTitle)
+	if altTitle == "" || altTitle == title {
+		if sub := derefTrim(item.Subtitle); sub != "" && sub != title {
+			altTitle = sub
+		} else if enTitle := pickNeoDBLocalized(item.LocalizedTitle, "en"); enTitle != "" && enTitle != title {
+			altTitle = enTitle
+		} else {
+			altTitle = ""
+		}
+	}
+
+	// 简介优先取中文，缺失时回退 description / brief / 英文
+	summary := pickNeoDBLocalized(item.LocalizedDescription, "zh-cn", "zh-hans", "zh-hant", "zh-tw", "zh-hk", "zh")
+	if summary == "" {
+		summary = strings.TrimSpace(item.Description)
+	}
+	if summary == "" {
+		summary = strings.TrimSpace(item.Brief)
+	}
+	if summary == "" {
+		summary = pickNeoDBLocalized(item.LocalizedDescription, "en")
+	}
+
+	var creator, press, pubDate, series string
+	switch apiTarget {
+	case "neodb_book":
+		creator = joinStringsWithSlash(cleanStringList(item.Author, 5))
+		press = joinStringsWithSlash(cleanStringList(item.Publisher, 3))
+		if press == "" {
+			press = derefTrim(item.PubHouse)
+		}
+		pubDate = derefTrim(item.ReleaseDate)
+		if pubDate == "" && item.PubYear != nil && *item.PubYear > 0 {
+			if item.PubMonth != nil && *item.PubMonth >= 1 && *item.PubMonth <= 12 {
+				pubDate = fmt.Sprintf("%04d-%02d", *item.PubYear, *item.PubMonth)
+			} else {
+				pubDate = strconv.Itoa(*item.PubYear)
+			}
+		}
+		series = derefTrim(item.Series)
+	case "neodb_game":
+		creator = joinStringsWithSlash(cleanStringList(item.Developer, 5))
+		press = joinStringsWithSlash(cleanStringList(item.Publisher, 3))
+		pubDate = derefTrim(item.ReleaseDate)
+		if pubDate == "" && item.ReleaseYear != nil && *item.ReleaseYear > 0 {
+			pubDate = strconv.Itoa(*item.ReleaseYear)
+		}
+	default: // neodb_movie, neodb_tv, neodb_tv_season
+		creator = joinStringsWithSlash(cleanStringList(item.Director, 5))
+		if subjectType == "anime" {
+			press = joinStringsWithSlash(cleanStringList(item.Producer, 3))
+		}
+		if press == "" {
+			if areas := cleanStringList(item.Area, 5); len(areas) > 0 {
+				press = extractTMDBCountries(nil, areas)
+			} else if len(item.OriginCountry) > 0 {
+				press = extractTMDBCountries(nil, item.OriginCountry)
+			}
+		}
+		pubDate = derefTrim(item.ReleaseDate)
+		if pubDate == "" && item.Year != nil && *item.Year > 0 {
+			pubDate = strconv.Itoa(*item.Year)
+		}
+	}
+
+	imageURL := derefTrim(item.CoverImageURL)
+	tags := filterCandidateTags(8, item.Genre, item.Tags)
+
+	subject := models.Subject{
+		SubjectType: subjectType,
+		Title:       title,
+		AltTitle:    altTitle,
+		Series:      series,
+		Creator:     creator,
+		Press:       press,
+		Summary:     summary,
+		PubDate:     pubDate,
+		ExternalURL: fmt.Sprintf("https://neodb.social/%s/%s", mediaPath, itemUUID),
+	}
+
+	return subject, imageURL, tags, nil
 }
 
 func requestAPI(requestURL string, headers map[string]string) ([]byte, error) {

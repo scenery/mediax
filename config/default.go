@@ -37,8 +37,11 @@ func init() {
 			PageSize: 10,
 		},
 		Categories: defaultCategories,
-		ApiKey:     "",
-		TMDBAPIKey: "",
+		API: APIConfig{
+			Key:   "",
+			TMDB:  "",
+			NeoDB: "",
+		},
 	}
 }
 

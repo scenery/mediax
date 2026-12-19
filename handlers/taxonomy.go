@@ -50,6 +50,10 @@ var (
 	titleNoiseBracketRe = regexp.MustCompile(`(?i)[（(\[【][^）)\]】]*(?:第[一二三四五六七八九十百0-9]+[季部卷集话期篇]|season|part|vol|剧场版|总集篇|前篇|后篇|上篇|下篇|最终|完结|特别篇|番外|ova|oad|sp|special|remake|重制)[^）)\]】]*[）)\]】]`)
 	titleNoiseWordRe    = regexp.MustCompile(`(?i)(第\s*[一二三四五六七八九十百0-9]+\s*[季部卷集话期篇]|season\s*[0-9]+|s[0-9]+|part\s*[0-9]+|cour\s*[0-9]+|vol\.?\s*[0-9]+|剧场版|总集篇|前篇|后篇|上篇|下篇|最终季|完结篇|特别篇|番外篇|ova|oad|special|remake|重制版)`)
 	titleTrailingNumRe  = regexp.MustCompile(`(?i)(?:\s*[-~·]?\s*(?:[0-9]+|[ivx]+))$`)
+
+	// 从带季数/部数/续集编号的标题中推断系列名
+	seriesExplicitMarkerRe = regexp.MustCompile(`(?i)(?:第\s*[0-9一二三四五六七八九十百]+\s*[季部期卷篇辑]|最终季|完结篇|(?:[\s:：\-—·（(\[【]+|^)(?:season\s*\d+|\d+(?:st|nd|rd|th)\s+season|s\d{1,2}(?:\b|$)|part\s*(?:\d+|one|two|three|four|five|ii|iii|iv|v)\b|\d+期))`)
+	seriesTrailingSeqRe    = regexp.MustCompile(`(?i)(?:[\s:：\-—·]+(?:[2-9]|1[0-5]|II|III|IV|VI|VII|VIII|IX)|(?:[^\x00-\x7F])[2-9])$`)
 )
 
 func getTaxonomyIndex() (*taxonomyIndex, error) {
@@ -365,6 +369,38 @@ func BuildTaxonomyFields(subject models.Subject, extraTags ...string) (string, [
 	}
 
 	return seriesValue, seriesAll, tagField
+}
+
+// InferSeriesFromTitle 从带有季数/部数/续集编号的标题中提取系列名（未命中返回空）
+func InferSeriesFromTitle(title string) string {
+	raw := strings.TrimSpace(title)
+	if raw == "" {
+		return ""
+	}
+
+	var prefix string
+	if loc := seriesExplicitMarkerRe.FindStringIndex(raw); loc != nil && loc[0] > 0 {
+		prefix = raw[:loc[0]]
+	} else if loc := seriesTrailingSeqRe.FindStringIndex(raw); loc != nil {
+		cut := loc[0]
+		// 若匹配的是“非 ASCII 字符紧接 2~9”（如《流浪地球2》），需保留前面的中文字符
+		tail := raw[loc[0]:]
+		if len(tail) > 1 && tail[len(tail)-1] >= '2' && tail[len(tail)-1] <= '9' {
+			beforeDigit := tail[:len(tail)-1]
+			if strings.TrimSpace(strings.Trim(beforeDigit, ":：-—·")) != "" {
+				cut = len(raw) - 1
+			}
+		}
+		prefix = raw[:cut]
+	}
+
+	prefix = strings.TrimSpace(prefix)
+	prefix = strings.TrimRight(prefix, " \t:：-—·/（([【")
+	prefix = strings.TrimSpace(prefix)
+	if !isMeaningfulLen(normalizeCompactRunes(prefix)) {
+		return ""
+	}
+	return prefix
 }
 
 func recommendTaxonomy(idx *taxonomyIndex, subject models.Subject) (map[string]int, map[string]int) {

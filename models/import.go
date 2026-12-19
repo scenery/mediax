@@ -192,3 +192,39 @@ type TMDBTVDetail struct {
 	CreatedBy           []TMDBPerson  `json:"created_by"`
 	Credits             TMDBCredits   `json:"credits"`
 }
+
+// NeoDB
+type NeoDBLocalizedLabel struct {
+	Lang string `json:"lang"`
+	Text string `json:"text"`
+}
+
+type NeoDBItemDetail struct {
+	UUID                 string                `json:"uuid"`
+	Category             string                `json:"category"`
+	DisplayTitle         string                `json:"display_title"`
+	Title                string                `json:"title"`
+	Subtitle             *string               `json:"subtitle"`
+	OrigTitle            *string               `json:"orig_title"`
+	Description          string                `json:"description"`
+	Brief                string                `json:"brief"`
+	LocalizedTitle       []NeoDBLocalizedLabel `json:"localized_title"`
+	LocalizedDescription []NeoDBLocalizedLabel `json:"localized_description"`
+	CoverImageURL        *string               `json:"cover_image_url"`
+	Tags                 []string              `json:"tags"`
+	Genre                []string              `json:"genre"`
+	Author               []string              `json:"author"`
+	Director             []string              `json:"director"`
+	Producer             []string              `json:"producer"`
+	Developer            []string              `json:"developer"`
+	Publisher            []string              `json:"publisher"`
+	PubHouse             *string               `json:"pub_house"`
+	Series               *string               `json:"series"`
+	Area                 []string              `json:"area"`
+	OriginCountry        []string              `json:"origin_country"`
+	ReleaseDate          *string               `json:"release_date"`
+	PubYear              *int                  `json:"pub_year"`
+	PubMonth             *int                  `json:"pub_month"`
+	Year                 *int                  `json:"year"`
+	ReleaseYear          *int                  `json:"release_year"`
+}

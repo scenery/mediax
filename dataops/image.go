@@ -236,6 +236,12 @@ func PreDownloadImageName(externalURL string) (string, error) {
 		return fmt.Sprintf("tmdb-%s-%s.jpg", matches[1], matches[2]), nil
 	}
 
+	neodbPattern := regexp.MustCompile(`^https?://(?:www\.)?neodb\.social/(book|movie|tv/season|tv|game)/([A-Za-z0-9_-]+)/?(?:[?#].*)?$`)
+	if matches := neodbPattern.FindStringSubmatch(externalURL); len(matches) == 3 {
+		mediaSlug := strings.ReplaceAll(matches[1], "/", "-")
+		return fmt.Sprintf("neodb-%s-%s.jpg", mediaSlug, matches[2]), nil
+	}
+
 	var imageName string
 	pattern := regexp.MustCompile(`^https://(?:book|movie|www)?\.?(douban|bgm|bangumi)\.(?:com|tv)/(?:game|subject)/(\d+)/?$`)
 	matched := pattern.MatchString(externalURL)

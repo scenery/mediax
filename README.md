@@ -8,7 +8,7 @@ mediaX 是一款使用 Go 语言开发的个人阅读/观影/看剧/追番/游�
 - 轻量，简单，无任何 JavaScript 代码
 - 数据库使用 SQLite + 纯 Go 实现的驱动 [glebarez/sqlite](https://github.com/glebarez/sqlite)，无 CGO 依赖
 - 支持从 Douban 或 Bangumi 导入已有历史记录
-- 支持新增条目时自动从 Douban，Bangumi 或 TMDB 获取数据
+- 支持新增条目时自动从 Douban、Bangumi、TMDB 或 NeoDB 获取数据
 - 支持导出内部记录为 JSON 数据
 
 [查看详细介绍](https://atpx.com/blog/go-mediax)
@@ -40,8 +40,11 @@ mediaX 从 [v0.6.0](https://github.com/scenery/mediax/releases/tag/v0.6.0) 版�
     "pagination": {
         "page_size": 10
     },
-    "api_key": "",
-    "tmdb_api_key": ""
+    "api": {
+        "key": "",
+        "tmdb": "",
+        "neodb": ""
+    }
 }
 ```
 
@@ -58,8 +61,10 @@ mediaX 从 [v0.6.0](https://github.com/scenery/mediax/releases/tag/v0.6.0) 版�
 - login_rate_limit: IP 登录失败限流配置，其中 `max_failures` 为连续失败次数上限（默认 5，设为 0 关闭限流），`lock_duration` 为触发后的锁定时长（默认 5m）
 - categories: 开启的分类模块，默认全部开启
 - page_size: 分页条目数量，限制 10 至 50 长度
-- api_key: 默认为空，不启用 API 功能
-- tmdb_api_key: 默认为空，填写 TMDB 的 API Read Access Token 或 API Key 后，新增/刷新电影、剧集、番剧时支持从 themoviedb.org 自动获取数据
+- api: API 密钥分组
+  - `api.key`: 默认为空，不启用 mediaX 自身 API 功能
+  - `api.tmdb`: 默认为空，填写 TMDB 的 API Read Access Token 或 API Key 后，新增/刷新电影、剧集、番剧时支持从 themoviedb.org 自动获取数据
+  - `api.neodb`: 可选，填写 NeoDB Access Token 后以认证身份请求 `neodb.social`（留空亦可匿名访问公共目录）
 
 配置文件中用户名和密码不能为空，且密码使用 BCrypt 加密，可使用 `--bcrypt` 参数加密，例如：
 ```bash
@@ -198,7 +203,7 @@ Hashed API Key: QEr6mA6HkILFwBYckw4Ek+9v41ooV64VGebOSDwqiKM=
 ---------------------------------
 ```
 
-其中 Hashed API Key 需要复制到配置文件 `config.json` 的 `api_key` 字段中。请保管好 API Key，不要在非加密的公网中使用。如需重置，重新生成并替换即可。
+其中 Hashed API Key 需要复制到配置文件 `config.json` 的 `api.key` 字段中。请保管好 API Key，不要在非加密的公网中使用。如需重置，重新生成并替换即可。
 
 可选参数：
 

@@ -25,7 +25,8 @@
             <div class="add-hint add-hint-{{ .Category }}">
                 {{ if .DoubanHint }}<p><span class="add-footnote-src">Douban</span><span>{{ .DoubanHint }}</span></p>{{ end }}
                 <p><span class="add-footnote-src">Bangumi</span><span>bgm.tv/subject/…</span></p>
-                {{ if .TMDBHint }}<p><span class="add-footnote-src">TMDB</span><span>{{ .TMDBHint }}{{ if not $.TMDBEnabled }}（需先配置 tmdb_api_key）{{ end }}</span></p>{{ end }}
+                {{ if .TMDBHint }}<p><span class="add-footnote-src">TMDB</span><span>{{ .TMDBHint }}{{ if not $.TMDBEnabled }}（需先配置 api.tmdb）{{ end }}</span></p>{{ end }}
+                {{ if .NeoDBHint }}<p><span class="add-footnote-src">NeoDB</span><span>{{ .NeoDBHint }}</span></p>{{ end }}
             </div>
             {{ end }}
         </div>

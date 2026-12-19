@@ -43,7 +43,7 @@ func buildHandler() http.Handler {
 
 	securedStaticHandler := auth.SecurityHeadersMiddleware(cachedStaticHandler)
 	securedImageHandler := auth.SecurityHeadersMiddleware(
-		auth.SessionOrAPIAuthMiddleware(config.App.ApiKey)(cachedImageHandler),
+		auth.SessionOrAPIAuthMiddleware(config.App.API.Key)(cachedImageHandler),
 	)
 
 	// Routes
@@ -79,7 +79,7 @@ func buildHandler() http.Handler {
 	apiMux.HandleFunc("/api/v0/collection", handlers.HandleAPI)
 
 	appMux.Handle("/", auth.SecurityHeadersMiddleware(auth.AuthMiddleware(protectedMux)))
-	appMux.Handle("/api/", auth.APIAuthMiddleware(config.App.ApiKey)(apiMux))
+	appMux.Handle("/api/", auth.APIAuthMiddleware(config.App.API.Key)(apiMux))
 
 	rootMux := http.NewServeMux()
 	baseURL := config.App.Server.BaseURL

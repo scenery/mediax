@@ -36,6 +36,12 @@ type LoginRateLimitConfig struct {
 	LockDuration    time.Duration `json:"-"`
 }
 
+type APIConfig struct {
+	Key   string `json:"key"`
+	TMDB  string `json:"tmdb"`
+	NeoDB string `json:"neodb"`
+}
+
 type AppConfig struct {
 	Server            ServerConfig `json:"server"`
 	User              User         `json:"user"`
@@ -44,8 +50,7 @@ type AppConfig struct {
 	LoginRateLimit    LoginRateLimitConfig `json:"login_rate_limit"`
 	Pagination        PaginationConfig     `json:"pagination"`
 	Categories        []string             `json:"categories"`
-	ApiKey            string               `json:"api_key"`
-	TMDBAPIKey        string               `json:"tmdb_api_key"`
+	API               APIConfig            `json:"api"`
 }
 
 var App AppConfig
@@ -140,7 +145,9 @@ func LoadConfig(path string) error {
 		}
 	}
 
-	cfg.TMDBAPIKey = strings.TrimSpace(cfg.TMDBAPIKey)
+	cfg.API.Key = strings.TrimSpace(cfg.API.Key)
+	cfg.API.TMDB = strings.TrimSpace(cfg.API.TMDB)
+	cfg.API.NeoDB = strings.TrimSpace(cfg.API.NeoDB)
 
 	App = cfg
 	return nil

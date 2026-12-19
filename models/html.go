@@ -160,6 +160,7 @@ type AddCategoryOption struct {
 	Selected     bool
 	DoubanHint   string
 	TMDBHint     string
+	NeoDBHint    string
 }
 
 type AddView struct {

@@ -642,6 +642,10 @@ a.subject-outlink {
     background-color: var(--movie-color)
 }
 
+.link-neodb {
+    background-color: #0172ad
+}
+
 .subject-series-link {
     color: #fff
 }

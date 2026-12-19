@@ -30,20 +30,20 @@ func resolveAddCategory(subjectType string) string {
 	return ""
 }
 
-func getCategoryLinkHints(category string) (string, string) {
+func getCategoryLinkHints(category string) (string, string, string) {
 	switch category {
 	case "book":
-		return "book.douban.com/subject/…", ""
+		return "book.douban.com/subject/…", "", "neodb.social/book/…"
 	case "movie":
-		return "movie.douban.com/subject/…", "themoviedb.org/movie/…"
+		return "movie.douban.com/subject/…", "themoviedb.org/movie/…", "neodb.social/movie/…"
 	case "tv":
-		return "movie.douban.com/subject/…", "themoviedb.org/tv/…"
+		return "movie.douban.com/subject/…", "themoviedb.org/tv/…", "neodb.social/tv/… · neodb.social/tv/season/…"
 	case "anime":
-		return "movie.douban.com/subject/…", "themoviedb.org/tv/… · themoviedb.org/movie/…"
+		return "movie.douban.com/subject/…", "themoviedb.org/tv/… · themoviedb.org/movie/…", "neodb.social/tv/… · neodb.social/movie/…"
 	case "game":
-		return "www.douban.com/game/…", ""
+		return "www.douban.com/game/…", "", "neodb.social/game/…"
 	default:
-		return "", ""
+		return "", "", ""
 	}
 }
 
@@ -53,7 +53,7 @@ func renderAddPage(w http.ResponseWriter, subjectType, externalURL, errMsg, exis
 
 	categories := make([]models.AddCategoryOption, 0, len(header.Options))
 	for _, opt := range header.Options {
-		doubanHint, tmdbHint := getCategoryLinkHints(opt.Category)
+		doubanHint, tmdbHint, neodbHint := getCategoryLinkHints(opt.Category)
 		categories = append(categories, models.AddCategoryOption{
 			Category:     opt.Category,
 			CategoryName: opt.CategoryName,
@@ -61,6 +61,7 @@ func renderAddPage(w http.ResponseWriter, subjectType, externalURL, errMsg, exis
 			Selected:     opt.Category == selectedType,
 			DoubanHint:   doubanHint,
 			TMDBHint:     tmdbHint,
+			NeoDBHint:    neodbHint,
 		})
 	}
 
@@ -72,7 +73,7 @@ func renderAddPage(w http.ResponseWriter, subjectType, externalURL, errMsg, exis
 		ErrorMessage:  errMsg,
 		ExistingTitle: existingTitle,
 		ExistingURL:   existingURL,
-		TMDBEnabled:   strings.TrimSpace(config.App.TMDBAPIKey) != "",
+		TMDBEnabled:   strings.TrimSpace(config.App.API.TMDB) != "",
 	}
 	renderPage(w, "add.html", data)
 }
@@ -154,8 +155,12 @@ func autoAdd(w http.ResponseWriter, subjectType, externalURL string) error {
 	subject.Rating = 0
 	subject.MarkDate = time.Now().Format("2006-01-02")
 	data := processManageHTML("添加"+helpers.GetSubjectTypeName(subjectType), 4, subject, metaTags...)
-	if data.SeriesValue == "" && suggestedSeries != "" {
-		data.SeriesValue = suggestedSeries
+	if data.SeriesValue == "" {
+		if suggestedSeries != "" {
+			data.SeriesValue = suggestedSeries
+		} else {
+			data.SeriesValue = handlers.InferSeriesFromTitle(subject.Title)
+		}
 	}
 	renderPage(w, "manage.html", data)
 	return nil
@@ -177,12 +182,13 @@ func handleAddSubject(w http.ResponseWriter, r *http.Request) {
 }
 
 var (
-	tmdbURLPattern        = regexp.MustCompile(`^https?://(?:www\.)?themoviedb\.org/(movie|tv)/(\d+)(?:-[^/?#]*)?/?(?:[?#].*)?$`)
-	doubanMobileSubjRe    = regexp.MustCompile(`^https?://m\.douban\.com/(book|movie)/subject/(\d+)/?(?:[?#].*)?$`)
-	doubanMobileGameRe    = regexp.MustCompile(`^https?://m\.douban\.com/game/(\d+)/?(?:[?#].*)?$`)
-	doubanDesktopSubjRe   = regexp.MustCompile(`^https?://(book|movie)\.douban\.com/subject/(\d+)/?(?:[?#].*)?$`)
-	doubanDesktopGameRe   = regexp.MustCompile(`^https?://www\.douban\.com/game/(\d+)/?(?:[?#].*)?$`)
-	bangumiURLPattern     = regexp.MustCompile(`^https?://(?:www\.)?(bgm\.tv|bangumi\.tv|chii\.in)/subject/(\d+)/?(?:[?#].*)?$`)
+	tmdbURLPattern      = regexp.MustCompile(`^https?://(?:www\.)?themoviedb\.org/(movie|tv)/(\d+)(?:-[^/?#]*)?/?(?:[?#].*)?$`)
+	neodbURLPattern     = regexp.MustCompile(`^https?://(?:www\.)?neodb\.social/(book|movie|tv/season|tv|game)/([A-Za-z0-9_-]+)/?(?:[?#].*)?$`)
+	doubanMobileSubjRe  = regexp.MustCompile(`^https?://m\.douban\.com/(book|movie)/subject/(\d+)/?(?:[?#].*)?$`)
+	doubanMobileGameRe  = regexp.MustCompile(`^https?://m\.douban\.com/game/(\d+)/?(?:[?#].*)?$`)
+	doubanDesktopSubjRe = regexp.MustCompile(`^https?://(book|movie)\.douban\.com/subject/(\d+)/?(?:[?#].*)?$`)
+	doubanDesktopGameRe = regexp.MustCompile(`^https?://www\.douban\.com/game/(\d+)/?(?:[?#].*)?$`)
+	bangumiURLPattern   = regexp.MustCompile(`^https?://(?:www\.)?(bgm\.tv|bangumi\.tv|chii\.in)/subject/(\d+)/?(?:[?#].*)?$`)
 )
 
 func normalizeExternalURL(raw string) string {
@@ -192,6 +198,9 @@ func normalizeExternalURL(raw string) string {
 	}
 	if matches := tmdbURLPattern.FindStringSubmatch(trimmed); len(matches) == 3 {
 		return fmt.Sprintf("https://www.themoviedb.org/%s/%s", matches[1], matches[2])
+	}
+	if matches := neodbURLPattern.FindStringSubmatch(trimmed); len(matches) == 3 {
+		return fmt.Sprintf("https://neodb.social/%s/%s", matches[1], matches[2])
 	}
 	if matches := doubanMobileSubjRe.FindStringSubmatch(trimmed); len(matches) == 3 {
 		return fmt.Sprintf("https://%s.douban.com/subject/%s", matches[1], matches[2])
@@ -238,6 +247,48 @@ func processExternalURL(externalURL string, subjectType string) (string, string,
 			return subjectID, "tmdb_tv", nil
 		default:
 			return "", "", errors.New("TMDB is only supported for movie, tv, and anime")
+		}
+	}
+
+	if matches := neodbURLPattern.FindStringSubmatch(externalURL); len(matches) == 3 {
+		mediaType, itemUUID := matches[1], matches[2]
+		switch subjectType {
+		case "book":
+			if mediaType != "book" {
+				return "", "", errors.New("invalid NeoDB URL for book: expected https://neodb.social/book/<id>")
+			}
+			return itemUUID, "neodb_book", nil
+		case "movie":
+			if mediaType != "movie" {
+				return "", "", errors.New("invalid NeoDB URL for movie: expected https://neodb.social/movie/<id>")
+			}
+			return itemUUID, "neodb_movie", nil
+		case "tv":
+			if mediaType == "tv" {
+				return itemUUID, "neodb_tv", nil
+			}
+			if mediaType == "tv/season" {
+				return itemUUID, "neodb_tv_season", nil
+			}
+			return "", "", errors.New("invalid NeoDB URL for tv: expected https://neodb.social/tv/<id>")
+		case "anime":
+			switch mediaType {
+			case "tv":
+				return itemUUID, "neodb_tv", nil
+			case "tv/season":
+				return itemUUID, "neodb_tv_season", nil
+			case "movie":
+				return itemUUID, "neodb_movie", nil
+			default:
+				return "", "", errors.New("invalid NeoDB URL for anime: expected /tv/ or /movie/")
+			}
+		case "game":
+			if mediaType != "game" {
+				return "", "", errors.New("invalid NeoDB URL for game: expected https://neodb.social/game/<id>")
+			}
+			return itemUUID, "neodb_game", nil
+		default:
+			return "", "", errors.New("unknown subject type")
 		}
 	}
 
